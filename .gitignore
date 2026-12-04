@@ -1,0 +1,14 @@
+# raw capture and derived grids are far too big for git (GBs)
+data/
+derived/
+
+# secrets
+*.env
+.env
+
+# python / OS clutter
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store

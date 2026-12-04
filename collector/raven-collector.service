@@ -1,0 +1,17 @@
+[Unit]
+Description=Raven BTC live collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/root/raven
+Environment=DATA_DIR=/root/raven/data
+Environment=LOG_DIR=/root/raven/logs
+# Telegram credentials live outside the repo; "-" = fine if the file is missing
+EnvironmentFile=-/etc/raven-collector.env
+ExecStart=/root/raven/.venv/bin/python -u /root/raven/collector/collector.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
