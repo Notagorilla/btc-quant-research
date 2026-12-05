@@ -1,0 +1,182 @@
+11-30 14:00 done  (4s elapsed)
+11-30 15:00 done  (6s elapsed)
+11-30 16:00 done  (8s elapsed)
+11-30 17:00 done  (9s elapsed)
+11-30 18:00 done  (9s elapsed)
+11-30 19:00 done  (10s elapsed)
+11-30 20:00 done  (11s elapsed)
+11-30 21:00 done  (12s elapsed)
+11-30 22:00 done  (12s elapsed)
+11-30 23:00 done  (13s elapsed)
+12-01 00:00 done  (14s elapsed)
+12-01 01:00 done  (15s elapsed)
+12-01 02:00 done  (17s elapsed)
+12-01 03:00 done  (17s elapsed)
+12-01 04:00 done  (18s elapsed)
+12-01 05:00 done  (19s elapsed)
+12-01 06:00 done  (19s elapsed)
+12-01 07:00 done  (20s elapsed)
+12-01 08:00 done  (21s elapsed)
+12-01 09:00 done  (21s elapsed)
+12-01 10:00 done  (22s elapsed)
+12-01 11:00 done  (23s elapsed)
+12-01 12:00 done  (23s elapsed)
+12-01 13:00 done  (24s elapsed)
+12-01 14:00 done  (27s elapsed)
+12-01 15:00 done  (29s elapsed)
+12-01 16:00 done  (31s elapsed)
+12-01 17:00 done  (31s elapsed)
+12-01 18:00 done  (32s elapsed)
+12-01 19:00 done  (33s elapsed)
+12-01 20:00 done  (33s elapsed)
+12-01 21:00 done  (34s elapsed)
+12-01 22:00 done  (34s elapsed)
+12-01 23:00 done  (35s elapsed)
+12-02 00:00 done  (35s elapsed)
+12-02 01:00 done  (36s elapsed)
+12-02 02:00 done  (36s elapsed)
+12-02 03:00 done  (37s elapsed)
+12-02 04:00 done  (37s elapsed)
+12-02 05:00 done  (38s elapsed)
+12-02 06:00 done  (38s elapsed)
+12-02 07:00 done  (38s elapsed)
+12-02 08:00 done  (39s elapsed)
+12-02 09:00 done  (40s elapsed)
+12-02 10:00 done  (40s elapsed)
+12-02 11:00 done  (40s elapsed)
+12-02 12:00 done  (41s elapsed)
+12-02 13:00 done  (41s elapsed)
+12-02 14:00 done  (43s elapsed)
+12-02 15:00 done  (45s elapsed)
+12-02 16:00 done  (46s elapsed)
+12-02 17:00 done  (46s elapsed)
+12-02 18:00 done  (47s elapsed)
+12-02 19:00 done  (47s elapsed)
+12-02 20:00 done  (48s elapsed)
+12-02 21:00 done  (48s elapsed)
+12-02 22:00 done  (48s elapsed)
+12-02 23:00 done  (49s elapsed)
+12-03 00:00 done  (50s elapsed)
+12-03 01:00 done  (50s elapsed)
+12-03 02:00 done  (51s elapsed)
+12-03 03:00 done  (51s elapsed)
+12-03 04:00 done  (52s elapsed)
+12-03 05:00 done  (54s elapsed)
+12-03 06:00 done  (57s elapsed)
+12-03 07:00 done  (60s elapsed)
+12-03 08:00 done  (62s elapsed)
+12-03 09:00 done  (65s elapsed)
+12-03 10:00 done  (69s elapsed)
+12-03 11:00 done  (71s elapsed)
+12-03 12:00 done  (75s elapsed)
+12-03 13:00 done  (78s elapsed)
+12-03 14:00 done  (82s elapsed)
+12-03 15:00 done  (85s elapsed)
+12-03 16:00 done  (87s elapsed)
+12-03 17:00 done  (90s elapsed)
+12-03 18:00 done  (93s elapsed)
+12-03 19:00 done  (95s elapsed)
+12-03 20:00 done  (98s elapsed)
+12-03 21:00 done  (100s elapsed)
+12-03 22:00 done  (101s elapsed)
+12-03 23:00 done  (102s elapsed)
+12-04 00:00 done  (102s elapsed)
+12-04 01:00 done  (104s elapsed)
+12-04 02:00 done  (105s elapsed)
+12-04 03:00 done  (106s elapsed)
+12-04 04:00 done  (107s elapsed)
+12-04 05:00 done  (109s elapsed)
+12-04 06:00 done  (110s elapsed)
+12-04 07:00 done  (112s elapsed)
+12-04 08:00 done  (114s elapsed)
+12-04 09:00 done  (115s elapsed)
+12-04 10:00 done  (116s elapsed)
+12-04 11:00 done  (118s elapsed)
+12-04 12:00 done  (119s elapsed)
+12-04 13:00 done  (121s elapsed)
+12-04 14:00 done  (123s elapsed)
+grid_1s: 347,982 rows, 113 cols -> /Users/xiaohengzhu/raven/derived
+Matplotlib is building the font cache; this may take a moment.
+# Data-quality report
+
+Research window: 2026-11-30 14:14:18+00:00 → 2026-12-04 14:54:00+00:00 (96.7 h).
+
+Raw Parquet on disk: 7.05 GB (includes capture after the cutoff).
+
+## Process events inside the window
+
+Counts: {'connect': 14, 'start': 4, 'stop': 3, 'disconnect': 2}
+
+| time (UTC) | gap (s) |
+|---|---|
+| 2026-12-02 06:25:53 | 2.4 |
+| 2026-12-03 06:30:05 | 2.7 |
+| 2026-12-03 06:30:43 | 2.1 |
+| 2026-12-03 12:01:46 | nan |
+| 2026-12-04 14:29:55 | nan |
+
+Process downtime from restarts: 7.2 s → uptime 99.9979 %.
+
+## Message rates (msg/s, per-minute windows)
+
+| index | mean | 5% | 50% | 95% | max |
+|---|---|---|---|---|---|
+| spot/btcusdt@bookTicker | 334.8 | 99.0 | 252.6 | 778.2 | 1874.8 |
+| spot/btcusdt@aggTrade | 28.4 | 4.7 | 17.2 | 82.9 | 1026.7 |
+| um_public/btcusdt@bookTicker | 920.1 | 280.6 | 721.6 | 2129.9 | 3671.1 |
+| um_market/btcusdt@aggTrade | 57.5 | 7.8 | 26.9 | 198.2 | 1252.4 |
+
+Minutes in which any stream delivered 0 messages: 0.
+
+Mean msg/s by UTC hour of day (busiest and quietest):
+
+| utc_hour | spot/btcusdt@bookTicker | spot/btcusdt@aggTrade | um_public/btcusdt@bookTicker | um_market/btcusdt@aggTrade |
+|---|---|---|---|---|
+| 14 | 594.0 | 55.0 | 1652.0 | 123.0 |
+| 22 | 170.0 | 14.0 | 488.0 | 26.0 |
+
+## Anomalies and latency (ts_local − ts_exchange)
+
+| venue | kind | msgs | crossed | zero_spread | dup_ids | ids_backwards | max_silence_s | lat_p50_ms_median_hour | lat_p99_ms_worst_hour | neg_latency_frac_mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| perp | bbo | 320802450 | 0.0 | 0.0 | 0 | 0 | 36.677 | 4.023 | 26897.369 | 0.005 |
+| perp | trade | 20030600 | 0.0 | 0.0 | 0 | 0 | 60.305 | 2.754 | 1236.428 | 0.003 |
+| spot | bbo | 116763351 | 0.0 | 0.0 | 0 | 0 | 57.473 | nan | nan | nan |
+| spot | trade | 9921569 | 0.0 | 0.0 | 0 | 0 | 57.592 | 3.163 | 15813.957 | 0.001 |
+
+Spot bookTicker has no exchange timestamp, so no latency can be measured for it; ordering there relies on update_id and ts_local.
+
+## 1-second grid (pre-holdout)
+
+Grid points: 278,386; spot quote stale > 2000 ms (dropped): 47 (0.017 %).
+
+Share of labels exactly zero, and label std, by day:
+
+| date | zero_5s | zero_30s | std_5s_bp | std_30s_bp |
+|---|---|---|---|---|
+| 2026-11-30 | 0.163 | 0.006 | 2.595 | 6.567 |
+| 2026-12-01 | 0.247 | 0.01 | 2.026 | 5.298 |
+| 2026-12-02 | 0.297 | 0.015 | 1.717 | 4.448 |
+| 2026-12-03 | 0.074 | 0.003 | 5.993 | 14.597 |
+
+peak (excluding 0): -100 ms, corr 0.211; at 0: 0.568
+share of 100 ms steps with a mid change: {'spot': 0.11404740180899901, 'perp': 0.149408734634644}
+decay h=5 d=0ms done
+decay h=5 d=10ms done
+decay h=5 d=50ms done
+decay h=5 d=100ms done
+decay h=5 d=250ms done
+decay h=5 d=500ms done
+decay h=5 d=1000ms done
+decay h=30 d=0ms done
+decay h=30 d=10ms done
+decay h=30 d=50ms done
+decay h=30 d=100ms done
+decay h=30 d=250ms done
+decay h=30 d=500ms done
+decay h=30 d=1000ms done
+ horizon_s            model   r2_zero       ic  fold_ic_mean  fold_ic_se  rmse_bp
+         5      A_spot_only  0.013679 0.117873      0.195641    0.041203 3.671035
+         5 B_spot_plus_perp -0.002151 0.088111      0.197481    0.054513 3.700517
+        30      A_spot_only  0.002299 0.054576      0.097704    0.021285 9.106686
+        30 B_spot_plus_perp -0.014799 0.014665      0.092608    0.034696 9.184792

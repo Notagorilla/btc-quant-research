@@ -235,6 +235,67 @@ features has too little capacity to memorise near-duplicate rows.
 
 ---
 
+## R2 — Result (5 Dec): mostly refuted
+
+Tables: `results/zeros_*.csv`; figure: `results/zeros_auc.png`. Spot-only features,
+expanding purged walk-forward, 4 folds.
+
+| h | AUC whether it moves | AUC which way, given a move | folds with move > direction | hurdle IC gain over ridge |
+|---|---|---|---|---|
+| 5 s | 0.71 | 0.69 | **1 / 4** | +0.0013 ± 0.0014 (3/4 folds) |
+| 30 s | 0.72 | 0.56 | 4 / 4 | ≈ 0 (1/4 folds) |
+
+- **Hypothesis 1 is refuted at 5 s** by the rule written down beforehand. In folds 1–3
+  the *direction* of a move is easier to predict (AUC 0.71–0.76) than *whether* it moves
+  (0.64–0.67). Only fold 4 — 3 Dec, the high-volatility day, when 98 % of 5 s windows
+  moved — reverses it (0.89 vs 0.57), and that one fold carries the mean.
+  My best guess why: when the spot mid does move, it moves towards the thin side of the
+  book, so queue imbalance and micro-price say a lot about the sign; whether *any*
+  quote change happens in the next 5 s depends on order arrivals the book does not show.
+- At 30 s, "whether" beats "which way" in every fold, but this is nearly empty: only
+  ~1 % of 30 s labels are zero, so knowing whether a move happens is worth almost nothing.
+- **Hypothesis 2 is refuted** (narrowly): the hurdle gain at 5 s is positive in 3 of 4
+  folds but smaller than its fold-to-fold standard error. At 30 s there is no gain, as
+  predicted. P(move) itself is well calibrated (decile plot in `zeros_auc.png`).
+
+## R3 — Result (5 Dec): the R1 conclusion does not depend on the scheme
+
+Tables: `results/schemes_*.csv`; figure: `results/schemes.png`. Models A and B fitted on
+identical rows (both feature sets present) so the B − A gain is paired fold by fold.
+
+| h | scheme | IC(B) − IC(A), fold mean ± s.e. | folds positive | pooled IC A / B |
+|---|---|---|---|---|
+| 5 s | expanding | +0.002 ± 0.013 | 3/4 | 0.118 / 0.088 |
+| 5 s | rolling | +0.007 ± 0.008 | 3/4 | 0.100 / 0.083 |
+| 5 s | blocked K-fold | +0.001 ± 0.010 | 4/5 | 0.122 / 0.096 |
+| 5 s | *shuffled (invalid)* | *+0.004 ± 0.001* | *5/5* | *0.132 / 0.137* |
+| 30 s | expanding | −0.005 ± 0.016 | 3/4 | 0.055 / 0.015 |
+| 30 s | rolling | +0.002 ± 0.010 | 3/4 | 0.024 / −0.007 |
+| 30 s | blocked K-fold | −0.006 ± 0.012 | 4/5 | 0.051 / 0.016 |
+| 30 s | *shuffled (invalid)* | *−0.000 ± 0.003* | *3/5* | *0.079 / 0.079* |
+
+- **Prediction holds.** Under none of the three defensible schemes is the gain both
+  positive in (nearly) all folds and larger than its standard error. Pooled over all
+  out-of-sample rows, B is *worse* than A under every defensible scheme.
+- **Secondary prediction holds.** Shuffled K-fold inflates model A's pooled IC by +12 %
+  at 5 s (0.118 → 0.132) and +45 % at 30 s (0.055 → 0.079): more at the longer horizon,
+  where labels overlap more.
+- **The invalid scheme would have flipped R1.** Under shuffled K-fold, B beats A in 5/5
+  folds with a standard error ten times smaller than under any honest scheme — a
+  "significant" perp lead. Two things produce it: the fold-to-fold s.e. is meaningless
+  when every fold is a random mix of the same hours, and the 3 Dec regime is in every
+  training set, so the model never has to forecast a regime it has not seen.
+
+**Observed after the fact, not tested (do not read as a result).** Fold by fold, B is
+slightly better than A in the three calm blocks (by ~0.01–0.02 IC at 5 s) and much worse
+in the 3 Dec block (0.037 vs 0.075), under every time-ordered scheme. The pooled IC is
+dominated by that block because its returns are 2–3× larger. So "perp adds nothing" may
+really be "perp adds a little in calm markets and its coefficients break in a volatility
+regime the model was not trained on". Testing that properly needs more days than I have;
+it goes into "what I would do with another week".
+
+---
+
 ## D8 — Robustness: is "spot moves first" a collector artefact? (5 Dec)
 
 **Why.** The R1 cross-correlation peaked at 0 lag, with slightly *more* correlation on the

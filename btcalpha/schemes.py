@@ -52,7 +52,7 @@ def main():
     pd.DataFrame(pooled_rows).to_csv(RESULTS_DIR / "schemes_pooled.csv", index=False)
     s = summarise(folds)
     s.to_csv(RESULTS_DIR / "schemes_summary.csv", index=False)
-    plot(s)
+    plot(s, pd.DataFrame(pooled_rows))
     print(s.to_string(index=False))
 
 
@@ -75,9 +75,19 @@ def summarise(folds: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def plot(s: pd.DataFrame):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    for ax, h in zip(axes, HORIZONS):
+def plot(s: pd.DataFrame, pooled: pd.DataFrame):
+    # Fold means are not comparable across schemes (a time block is one regime; a shuffled
+    # fold mixes all of them), so the right panel shows IC pooled over all tested rows.
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    for ax, h in zip(axes[1], HORIZONS):
+        d = pooled[pooled.horizon_s == h].pivot(index="scheme", columns="model", values="ic")
+        d = d.loc[list(dict.fromkeys(pooled.scheme))]
+        d.plot.bar(ax=ax, rot=15)
+        ax.axhline(0, color="k", lw=0.8)
+        ax.set(title=f"IC pooled over all out-of-sample rows, h = {h} s", xlabel="",
+               ylabel="out-of-sample IC (pooled)")
+        ax.legend(fontsize=8)
+    for ax, h in zip(axes[0], HORIZONS):
         d = s[s.horizon_s == h].reset_index(drop=True)
         x = np.arange(len(d))
         ax.errorbar(x - 0.1, d.ic_A_mean, yerr=d.ic_A_se, fmt="o", capsize=3, label="model A: IC")
