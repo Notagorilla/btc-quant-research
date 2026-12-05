@@ -13,3 +13,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .DS_Store
+
+# outputs of running the pipeline on the sample (btcalpha/make_sample.py)
+sample/derived/
+sample/results/

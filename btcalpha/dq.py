@@ -32,7 +32,9 @@ LOG_DIR = ROOT / "logs"
 
 
 def read_jsonl(path):
-    return pd.DataFrame([json.loads(l) for l in open(path)]) if path.exists() else pd.DataFrame()
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.DataFrame([json.loads(l) for l in open(path) if l.strip()])
 
 
 def main():
