@@ -162,3 +162,73 @@ holdout prices even by accident. Only `btcalpha/holdout.py` loads the full windo
 it refuses to run a second time once `results/holdout.json` exists.
 Data-quality counts and latency percentiles (no prices or returns) are reported over
 the whole window; anything built from prices is pre-holdout only.
+
+---
+
+## R2 — Secondary question: is *whether* spot moves easier to predict than *which way*? (Brief §11 idea 08)
+
+**Provenance.** Added 5 Dec, **after** the R1 results (CV, latency decay, cross-correlation)
+had been seen. It is a secondary question, not a replacement for R1. Written and
+committed before any R2 code was run. Pre-holdout data only.
+
+**What I think is true.**
+1. At h = 5 s, whether the spot mid changes at all (y ≠ 0, ~21 % of labels are exactly 0)
+   is much easier to predict than its sign given that it moves.
+2. Using that — forecasting ŷ = P(move) · E[y | move] instead of E[y] directly — gives a
+   small but real improvement at 5 s, and none at 30 s, where almost every label moves.
+
+**Mechanism.** Whether the mid moves is about *activity*, which is persistent: a wide
+spread (more than one tick, so any new quote inside it moves the mid), a thin queue at
+the touch that one market order can clear, and recent trade intensity and volatility,
+which cluster. Direction is close to a martingale; only queue imbalance and flow carry
+a little information about it.
+
+**Test.** Same purged walk-forward folds as M1, spot-only features (model A's set).
+- *Move vs direction:* logistic regression for 1{y ≠ 0} on all rows, and for 1{y > 0} on
+  rows with y ≠ 0. Compare out-of-sample ROC AUC per fold, h = 5 s and 30 s.
+- *Does it help:* hurdle forecast ŷ = P(move) · ridge(y | y ≠ 0) versus plain ridge
+  (model A). Compare IC, R²_zero and directional accuracy per fold.
+
+**What would convince me I am wrong.**
+- AUC(move) − AUC(direction) is not positive in at least 3 of 4 folds at h = 5 s.
+- The hurdle model's IC gain over plain ridge is not positive in at least 3 of 4 folds,
+  or is smaller than its fold-to-fold standard error → knowing *whether* does not help
+  forecasting *how much*, even if it is easier to predict.
+
+**Reading.** Gould & Bonart (2016); Huang, Lehalle & Rosenbaum (2015).
+
+---
+
+## R3 — Secondary question: does the validation scheme change the answer? (Brief §11 idea 14)
+
+**Provenance.** Added 5 Dec, after the R1 results had been seen; committed before any
+R3 code was run. Pre-holdout data only.
+
+**What I think is true.** The R1 conclusion — perp features add nothing over spot-only
+features at 5 s or 30 s — does not depend on my choice of validation scheme.
+
+**Mechanism / why it might not hold.** The schemes differ in what the model is allowed
+to learn from: an expanding window weights all of the past equally, a rolling window
+only the most recent regime, and blocked K-fold also trains on the *future*, which
+helps if the relationship drifts (e.g. the high-volatility day, 3 Dec) and flatters
+it if anything leaks through the purge.
+
+**Test.** Models A and B, h = 5 s and 30 s, under three defensible schemes:
+1. *Expanding-window purged walk-forward* (the current scheme, M1).
+2. *Rolling-window purged walk-forward:* train only on the single block before the
+   test block.
+3. *Purged, embargoed blocked K-fold:* 5 contiguous blocks, each tested by a model
+   trained on all the others, with the purge and embargo applied on both sides.
+Plus, as a deliberately **non-defensible** reference: shuffled 5-fold, to show how much
+overlapping labels inflate the scores.
+
+**What would convince me I am wrong.** Under any of the three defensible schemes, the
+IC gain of B over A is positive in at least 4 of 5 (or 3 of 4) folds and larger than
+its fold-to-fold standard error → the R1 conclusion depends on the scheme, and that is
+the finding.
+
+**Secondary prediction.** Shuffled K-fold inflates scores more at 30 s (labels share
+29 s of future) than at 5 s (4 s), but only modestly, because a ridge with 12–18
+features has too little capacity to memorise near-duplicate rows.
+
+**Reading.** López de Prado (2018) ch. 7; Arnott, Harvey & Markowitz (2019).
