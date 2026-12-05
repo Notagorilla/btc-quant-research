@@ -1,4 +1,4 @@
-Xiaoheng (Olivia) Zhu · TODO-email@example.com
+Xiaoheng (Olivia) Zhu · xz4220@outlook.com
 
 # BTC short-horizon alpha
 

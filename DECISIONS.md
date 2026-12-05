@@ -111,8 +111,54 @@ research code: all processing of raw data is done hour by hour, never all at onc
 ## D7 — Data cutoff and holdout (5 Dec)
 
 - Capture used for research: from the systemd start, 30 Nov 14:14:18 UTC, to a fixed
-  cutoff of **4 Dec 15:00:00 UTC** (≈ 96.8 h). The 2-minute manual test run before
+  cutoff of **4 Dec 14:54:00 UTC** (≈ 96.7 h). I first set 15:00, but my copy of the perp
+  trade stream ends at 14:54 (a network drop interrupted the final rsync), so the cutoff
+  is the last minute where all four streams are complete. Moved before any results. The 2-minute manual test run before
   14:14 is excluded. The collector keeps running after the cutoff; that data is not used.
 - Holdout = the last 20 % of that window by time. It is not loaded by any exploration
   or CV code (the split is enforced in `btcalpha/config.py`), and is evaluated exactly
   once, as the last substantive commit.
+
+---
+
+## M1 — Validation: purged walk-forward, not shuffled K-fold (5 Dec)
+
+Samples are 1 s apart while labels look 5 s / 30 s ahead, so consecutive labels share
+4 / 29 s of the same future and are strongly autocorrelated (brief §3.4). Shuffled K-fold
+would train on near-copies of test rows. Chosen: the pre-holdout period is cut into 5
+contiguous blocks; blocks 2–5 are each tested once by a model trained on all earlier
+blocks only (expanding window, mirrors live use). Training rows with t + h + 30 s beyond
+the test start are purged, so no training label contains test-period prices.
+I report per-fold IC (mean ± s.e. across the 4 folds) rather than a naive t-stat on
+~250k overlapping samples, whose effective sample size is far smaller
+(≈ n / h independent labels at best). Rejected: combinatorial purged CV
+(López de Prado ch. 7) — better use of data, but more machinery than 15–20 h allows.
+
+## M2 — Model details (5 Dec)
+
+- Ridge with features standardised inside each training fold (scaler never sees test
+  data) and **no intercept**: the forecast is "no move" at average conditions. A fitted
+  mean return over a few days of BTC would be pure noise and costs R² vs zero.
+- alpha = 10, fixed before seeing results; `alpha_check.csv` shows sensitivity. With
+  ~10^5 rows and 18 standardised features, alpha in this range barely matters.
+- Feature set grounded in mechanisms, not indicator mining: spread, queue imbalance,
+  micro-price deviation (Stoikov 2018), past returns and 30 s realised vol, OFI
+  (Cont–Kukanov–Stoikov) and signed trade flow over 1 s / 5 s. Perp block: perp
+  returns, spot–perp basis deviation from its trailing 5-min mean, perp queue imbalance,
+  OFI and trade flow.
+
+## M3 — Gaps and stale quotes (5 Dec)
+
+A grid point whose last spot quote is older than 2 s is treated as inside a data gap:
+its features and any label touching it are dropped (count in `data_quality.md`).
+Spot bookTicker normally updates hundreds of times a second, so a 2 s silence is
+either a restart seam (D5) or an exchange hiccup, not a quiet market.
+
+## M4 — Holdout enforced in code (5 Dec)
+
+`btcalpha.data.load_grid("pre")` drops every row at or after the holdout start before
+anything else happens, so exploration code cannot compute a label or feature from
+holdout prices even by accident. Only `btcalpha/holdout.py` loads the full window, and
+it refuses to run a second time once `results/holdout.json` exists.
+Data-quality counts and latency percentiles (no prices or returns) are reported over
+the whole window; anything built from prices is pre-holdout only.
