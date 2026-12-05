@@ -232,3 +232,39 @@ the finding.
 features has too little capacity to memorise near-duplicate rows.
 
 **Reading.** López de Prado (2018) ch. 7; Arnott, Harvey & Markowitz (2019).
+
+---
+
+## D8 — Robustness: is "spot moves first" a collector artefact? (5 Dec)
+
+**Why.** The R1 cross-correlation peaked at 0 lag, with slightly *more* correlation on the
+spot-first side (−100 ms: 0.211) than on the perp-first side (+100 ms: 0.183). Written
+after seeing that: in busy hours the perp stream (~900 msg/s, 3–4× spot) can queue up in
+my 1-vCPU collector, so perp messages get stamped late in `ts_local`. That alone shifts
+perp *later* on my clock and can manufacture an apparent spot lead.
+
+**Check.** Re-ran the cross-correlation on "clean" hours only: hours whose perp bookTicker
+receive latency (`ts_local − ts_exchange`) had p99 < 100 ms (threshold chosen before
+running). 34 of 78 pre-holdout hours qualify (median p99 56 ms, vs 319 ms in the rest).
+
+| hours | corr at 0 | +100 ms (perp first) | −100 ms (spot first) | asymmetry |
+|---|---|---|---|---|
+| all | 0.568 | 0.183 | 0.211 | −0.028 |
+| clean (p99 < 100 ms) | 0.669 | 0.201 | 0.197 | +0.005 |
+
+**Reading.** In clean hours the spot-first asymmetry disappears (and the contemporaneous
+correlation rises, as expected if timestamps are less smeared). So the apparent spot lead
+is at least partly measurement, and the honest statement is: **at 100 ms resolution, on my
+clock, neither venue measurably leads** — not "spot leads".
+
+**Caveat — confounded, not proven.** Clean hours are also quiet hours: half the perp
+message rate of the others (≈ 510 vs 1030 msg/s), and across hours log message rate and
+log p99 latency correlate at 0.73. I cannot tell from this alone whether the asymmetry
+vanished because the timestamps got better or because the market was calmer. Load is
+not the whole story either: 1 Dec 22:00 UTC, one of the quietest hours (1.6 M perp
+messages), has a perp p99 latency of 1.5 s, so some latency spikes are network or host
+stalls unrelated to message rate. A cleaner
+test would measure perp on its exchange clock (allowed for a descriptive lead-lag
+measurement, though never for a feature, §3.3), but spot bookTicker has no exchange
+timestamp, so both legs cannot be put on the same clock. Left as future work; also a
+reason to run the collector on a bigger box next time.

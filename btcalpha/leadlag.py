@@ -13,8 +13,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from .config import RESULTS_DIR, STALE_MS
+from .config import DERIVED_DIR, RESULTS_DIR, STALE_MS
 from .data import load_grid
+
+# Robustness (DECISIONS D8): in busy hours the collector falls behind on the heavy perp
+# stream and stamps ts_local late, which by itself can make perp look like it lags.
+# Re-run the cross-correlation on hours where perp receive latency stayed low.
+CLEAN_P99_MS = 100
 
 MAX_LAG = 20   # steps of 100 ms
 
@@ -39,18 +44,28 @@ def main():
     r = returns_100ms(load_grid("pre", "grid_100ms.parquet"))
     overall = xcorr(r)
     by_day = {str(d): xcorr(x) for d, x in r.groupby(r.time.dt.date) if len(x) > 36000}
-    table = pd.DataFrame({"all": overall, **by_day})
+    dq = pd.read_parquet(DERIVED_DIR / "dq_hourly.parquet")
+    p = dq[(dq.venue == "perp") & (dq.kind == "bbo")]
+    clean_hours = set(p.loc[p.lat_p99_ms < CLEAN_P99_MS, "hour"])
+    in_clean = r.time.dt.floor("h").isin(clean_hours)
+    clean = xcorr(r.where(in_clean))          # NaN outside clean hours -> pairs dropped
+    print(f"clean hours (perp bbo p99 latency < {CLEAN_P99_MS} ms): "
+          f"{r.time[in_clean].dt.floor('h').nunique()} pre-holdout hours")
+    table = pd.DataFrame({"all": overall, f"clean_p99<{CLEAN_P99_MS}ms": clean, **by_day})
     table.index.name = "lag_ms_spot_after_perp"
     table.to_csv(RESULTS_DIR / "leadlag_xcorr.csv")
 
     # share of 100 ms intervals where each venue's mid moved at all
     moved = (r[["spot", "perp"]].fillna(0) != 0).mean().to_dict()
-    peak = int(overall.drop(0).idxmax())
-    print(f"peak (excluding 0): {peak} ms, corr {overall[peak]:.3f}; at 0: {overall[0]:.3f}")
+    for name, xc in (("all hours", overall), ("clean hours", clean)):
+        asym = xc[100] - xc[-100]
+        print(f"{name}: corr at 0 = {xc[0]:.3f}; +100 ms (perp first) = {xc[100]:.3f}; "
+              f"-100 ms (spot first) = {xc[-100]:.3f}; asymmetry = {asym:+.3f}")
     print(f"share of 100 ms steps with a mid change: {moved}")
 
     fig, ax = plt.subplots(figsize=(8, 4))
-    ax.bar(overall.index, overall.values, width=80, label="all pre-holdout days")
+    ax.bar(overall.index, overall.values, width=80, label="all pre-holdout hours")
+    ax.plot(clean.index, clean.values, "k--", lw=1.5, label=f"hours with perp p99 latency < {CLEAN_P99_MS} ms")
     for d, s in by_day.items():
         ax.plot(s.index, s.values, lw=1, alpha=0.7, label=d)
     ax.axhline(0, color="k", lw=0.8)
