@@ -329,3 +329,33 @@ test would measure perp on its exchange clock (allowed for a descriptive lead-la
 measurement, though never for a feature, §3.3), but spot bookTicker has no exchange
 timestamp, so both legs cannot be put on the same clock. Left as future work; also a
 reason to run the collector on a bigger box next time.
+
+---
+
+## H1 — Holdout, evaluated once (5 Dec)
+
+`python -m btcalpha.holdout`, run once on the final models (A and B, delay 0, alpha 10,
+trained on all pre-holdout rows). Output: `results/holdout.json`. Holdout = last 20 % of
+the window, 3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 69.5k grid points per horizon.
+
+| h | model | R²_zero | IC | rank IC | RMSE (bp) | dir. acc. at θ |
+|---|---|---|---|---|---|---|
+| 5 s | A spot only | +0.0101 | 0.100 | 0.123 | 5.73 | 0.564 (θ = 1 bp) |
+| 5 s | B spot + perp | +0.0108 | 0.104 | 0.130 | 5.73 | 0.565 (θ = 1 bp) |
+| 30 s | A spot only | +0.0036 | 0.062 | 0.031 | 14.42 | 0.517 (θ = 5 bp) |
+| 30 s | B spot + perp | +0.0032 | 0.058 | 0.031 | 14.43 | 0.516 (θ = 5 bp) |
+
+**Reading.**
+- Both models keep a **positive R² against zero at both horizons** out of sample. The
+  baseline signal is real, and smaller than the CV fold means (5 s IC 0.10 vs 0.20 per
+  fold; close to the pooled CV IC of 0.12).
+- **R1 is unchanged:** B − A is +0.004 IC at 5 s and −0.004 at 30 s, far inside the
+  fold-to-fold spread seen in CV (s.e. ≈ 0.013–0.016). No usable perp lead.
+- The holdout is a different market from most of the training data: only 1.8 % of 5 s
+  labels are zero (21 % in CV) and the 5 s RMSE is 5.7 bp (3.7 bp in CV). It resembles
+  the 3 Dec block, where CV fold 4 also had the lowest IC.
+- This does not support the post-hoc observation in R3 that perp coefficients "break"
+  in high volatility: here, in a high-volatility period, B is marginally *better* than A.
+  One holdout period cannot settle it either way.
+- A single holdout gives one number per cell, with no error bar of its own. I did not
+  re-run it, slice it, or look at it beyond this table.
