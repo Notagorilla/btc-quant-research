@@ -1,6 +1,6 @@
 # raw capture and derived grids are far too big for git (GBs)
-data/
-derived/
+/data/
+/derived/
 
 # secrets
 *.env
