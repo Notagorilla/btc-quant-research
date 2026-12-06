@@ -12,11 +12,12 @@ def load_grid(split: str, name: str = "grid_1s.parquet") -> pd.DataFrame:
 
     split="all": the full window, for the single final holdout evaluation (holdout.py).
     """
-    g = pd.read_parquet(DERIVED_DIR / name)
+    # Filter while reading (Parquet predicate pushdown), so with split="pre" no holdout
+    # row is ever materialised in memory, not just dropped afterwards.
     if split == "pre":
-        g = g[g["t"] < to_us(HOLDOUT_START)]
+        g = pd.read_parquet(DERIVED_DIR / name, filters=[("t", "<", to_us(HOLDOUT_START))])
     elif split == "all":
-        g = g[g["t"] < to_us(CUTOFF)]
+        g = pd.read_parquet(DERIVED_DIR / name, filters=[("t", "<", to_us(CUTOFF))])
     else:
         raise ValueError(split)
     g = g.sort_values("t").reset_index(drop=True)

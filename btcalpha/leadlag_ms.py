@@ -36,6 +36,7 @@ TRADE_STALE_MS = 10_000   # trades are sparse: only a >10 s silence counts as a 
 HEAD_US = 10 * 1_000_000  # rows before the hour needed to know the price at its start
 CLEAN_P99_MS = 100        # same threshold as D8
 VENUES = {"spot": "binance_spot", "perp": "binance_um"}
+CLOCKS = ("local", "exchange", "local_trades")
 
 
 # ---------------------------------------------------------------- pure helpers
@@ -87,12 +88,16 @@ TRD = ["ts_local", "ts_trade", "price"]
 def hour_series(prev: dict, cur: dict, lo: int, hi: int):
     """Return {clock: {venue: 1 ms returns}} and the hour's spot realised vol (bp)."""
     grid = np.arange(lo, hi + MS, MS, dtype=np.int64)      # n+1 points -> n returns
-    out = {"local": {}, "exchange": {}}
+    out = {"local": {}, "exchange": {}, "local_trades": {}}
     for v in VENUES:
         b = rows_in(prev[v]["bbo"], cur[v]["bbo"], "ts_local", lo - HEAD_US, hi)
         out["local"][v] = grid_returns(b["ts_local"], (b["bid_px"] + b["ask_px"]) / 2, grid, STALE_MS)
         t = rows_in(prev[v]["trade"], cur[v]["trade"], "ts_trade", lo - HEAD_US, hi)
         out["exchange"][v] = grid_returns(t["ts_trade"], t["price"], grid, TRADE_STALE_MS)
+        # control added after review: the SAME trades on my receive clock. local vs
+        # local_trades isolates quotes vs trades; local_trades vs exchange isolates the clock.
+        tl = rows_in(prev[v]["trade"], cur[v]["trade"], "ts_local", lo - HEAD_US, hi)
+        out["local_trades"][v] = grid_returns(tl["ts_local"], tl["price"], grid, TRADE_STALE_MS)
     r1s = out["local"]["spot"][: len(grid) // 1000 * 1000 - 1000].reshape(-1, 1000).sum(axis=1)
     return out, float(np.sqrt(np.sum(r1s ** 2)))
 
@@ -114,7 +119,7 @@ def main():
         begin, end, tag = START, HOLDOUT_START, ""          # never read past HOLDOUT_START
     hours = pd.date_range(begin.floor("h"), end.ceil("h") - pd.Timedelta(hours=1), freq="h")
     lags = np.arange(-MAX_LAG_MS, MAX_LAG_MS + 1)
-    pooled = {c: {"num": np.zeros(len(lags)), "sxx": 0.0, "syy": 0.0} for c in ("local", "exchange")}
+    pooled = {c: {"num": np.zeros(len(lags)), "sxx": 0.0, "syy": 0.0} for c in CLOCKS}
     rows, curves = [], []
     prev = {v: load(v, hours[0] - pd.Timedelta(hours=1)) for v in VENUES}
     t0 = time.time()
@@ -169,7 +174,7 @@ def summarise(hourly: pd.DataFrame, pooled_corr: pd.DataFrame, with_vol: bool = 
     vol = [(f"vol_{t}", lambda d, t=t: d[d.vol_tercile == t]) for t in ("low", "mid", "high")]
     groups = [("all", lambda d: d)] + (vol if with_vol else []) + \
              [("clean", lambda d: d[d.clean]), ("busy", lambda d: d[~d.clean])]
-    for clock in ("local", "exchange"):
+    for clock in CLOCKS:
         d0 = hourly[hourly.clock == clock]
         for name, f in groups:
             d = f(d0)
@@ -191,7 +196,11 @@ def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = "", with_vo
     for ax, clock, title in ((axes[0], "local", "local receive clock, mid quotes"),
                              (axes[1], "exchange", "exchange clock (trade time T), trades")):
         c = pooled_corr[clock].loc[-100:100]
-        ax.bar(c.index, c.values, width=0.9)
+        ax.bar(c.index, c.values, width=0.9, label=f"{clock} clock")
+        if clock == "exchange" and "local_trades" in pooled_corr:
+            lt = pooled_corr["local_trades"].loc[-100:100]
+            ax.plot(lt.index, lt.values, color="C3", lw=1.2, label="same trades, local receive clock")
+            ax.legend(fontsize=8)
         ax.axvline(0, color="k", lw=0.8)
         ax.set(title=f"{title}\n1 ms cross-correlation, {period}", ylabel="correlation of 1 ms returns",
                xlabel="lag k (ms): spot return k after perp return (k > 0 = perp leads)")

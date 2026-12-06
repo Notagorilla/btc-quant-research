@@ -461,6 +461,8 @@ A = Σcorr(k = 1..50 ms) − Σcorr(k = −50..−1 ms), mean ± s.e. over hours
   later and more erratically than spot, which smears the perp series and moves it
   later on my clock. **What my box sees is not the market's order of events** — the
   exchange clock settles the D8 confound that the hour split could not.
+  *[This reading is partly wrong; see E1: the flip comes with switching from trades to
+  quotes, not from switching clocks.]*
 - **Limit (as declared): a ~2 ms lead is the same size as a possible offset between the
   spot and futures matching engines' clocks,** and the exchange stamps whole ms, so I
   cannot rule out that part of it is clock offset. *Post-hoc, not tested:* the
@@ -473,3 +475,67 @@ The lead is ~2 ms, so it is invisible in 100 ms bins and gone long before the ne
 tens to hundreds of ms), so nobody on my box could trade it. That is why model B adds
 nothing at 5 s and 30 s and why the latency-decay curve (R1) is flat from 0 ms: by the
 time any feature is measured, the lead is already over.
+
+---
+
+## E1 — External review (7 Dec): corrections, and one post-hoc control for R4
+
+An independent review of the repository (ChatGPT, see AI_USAGE.md) raised the points
+below. Models A and B are frozen since H1, so anything that would change them is
+quantified and documented rather than changed.
+
+**R4: the comparison changed two things at once.** The local curve used *mid quotes* and
+the exchange curve used *trade prices*, so the difference between them could come from
+the clock or from the series. Post-hoc control, pre-holdout only (the holdout check was
+not re-run): the **same trades** indexed by my receive time (`local_trades`).
+
+| series | clock | A, mean ± s.e. (78 h) | hours A > 0 | pooled peak |
+|---|---|---|---|---|
+| trades | exchange (T) | +0.207 ± 0.012 | 76/78 | +2 ms |
+| trades | local receive | **+0.322 ± 0.014** | **78/78** | +2 ms |
+| mid quotes | local receive | −0.068 ± 0.014 | 24/78 | +2 ms |
+
+- **The perp-first lead in trades does not depend on the clock.** On a single clock (my
+  box), the engine-clock offset I flagged as R4's main limit cannot act. The receive
+  latency of the two trade streams differs by ~0.4 ms at the median (spot 3.2 ms,
+  perp 2.75 ms), too little to manufacture a 2–4 ms peak. A clock offset therefore no
+  longer looks like a plausible explanation of the whole lead, though the residual
+  latency difference is a (small) bias in the perp's favour on the local clock.
+- **My R4 reading of the local-clock flip was wrong.** The order flips when I switch
+  from trades to *quotes*, not when I switch clocks. Two explanations remain and I cannot
+  separate them: the perp bookTicker arrives on its own heavy connection (~920 msg/s),
+  so its receive latency is largest in busy hours (local-quote A −0.102 busy vs −0.024
+  clean); or quote updates and trades genuinely move in a different order (e.g. spot
+  quotes repricing before aggressive orders arrive).
+- **Restated claim:** *returns of perp trades lead returns of spot trades by ~2 ms, on
+  Binance's trade timestamps and on my own receive clock; for mid quotes on my receive
+  clock the order is reversed, for reasons I cannot yet separate.*
+
+**Corrections to earlier entries.**
+- *M3 overstated the gap rule.* Labels are dropped when the spot quote is stale at t or
+  at t + h; a label whose window crosses a gap with fresh end points is kept. This
+  affects 4 of 278,311 5 s labels and 103 of 278,264 30 s labels (0.04 %). Perp features
+  are not freshness-checked separately. Empirically no row used by model B has a perp
+  quote older than 2 s (spot and perp gaps coincide, one process), but the code does not
+  guarantee it.
+- *A and B were not row-paired in `run_cv.py`* (each model filters its own usable rows,
+  and folds are cut from each set's time range). They differ by 29 of ~278k rows at every
+  delay (30 at 1000 ms). R3 fits both on identical rows and reproduces the same gain
+  (+0.0018 ± 0.0134 at 5 s), so the R1 conclusion is unaffected.
+- *The break-even curve picks its top-10/20/50 % thresholds from the whole test period's
+  forecasts*, a look-ahead in the trading rule. The headline (break-even cost below 1 bp)
+  rests on the "trade every forecast" line, which has no threshold. The filtered lines
+  are an ex-post magnitude, not a tradable rule.
+- *Hourly data-quality stats are per raw partition.* A file is filed under the hour of
+  its first message, so hourly p99 and silences are attributed to partitions, not exact
+  clock hours. The cutoff hour's partition includes up to ~6 min after the 14:54 cutoff
+  in the message totals (≈ 0.1 %).
+- *"The holdout's prices are not even in memory"* (`data.py`) was not true: the file was
+  read whole and then filtered. It now filters while reading (Parquet predicate
+  pushdown). All CV results are byte-identical.
+- *Sample data was not in git:* the `data/` ignore rule also matched `sample/data/`. It is
+  now anchored to the root, and the sample pipeline was verified from a clean clone.
+- *Collector failure paths* (not changed, since this is the code that ran): a persistently
+  failing flush keeps rows in memory without bound, a failed final flush still logs
+  `stop`, and a background task that dies is only noticed at shutdown. Listed under
+  "what I'd change".

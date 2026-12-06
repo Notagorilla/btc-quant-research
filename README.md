@@ -11,18 +11,20 @@ spot, and how fast that lead decays with latency (brief §11, ideas 03 and 12).
 ## What I found
 
 1. **A small, real baseline signal.** Ridge on spot-only microstructure features has a
-   positive R² against zero on the untouched holdout: **+0.010 at 5 s, +0.004 at 30 s**
+   positive R² against zero on the holdout (evaluated once for these models): **+0.010 at 5 s, +0.004 at 30 s**
    (IC 0.10 and 0.06).
 2. **The perp adds nothing at 5 s or 30 s, and R1 is refuted.** Perp features do not
    improve the forecast in CV or on the holdout. The gain is flat in feature delay from
    0 to 1000 ms, and 100 ms cross-correlations peak at zero lag.
-3. **The perp does lead, by about 2 ms.** On raw ticks timestamped by Binance's own
-   trade clock, the 1 ms cross-correlation peaks at +2 ms (perp first). The perp-first
-   side wins in 76 of 78 pre-holdout hours and in 20 of 20 holdout hours. On my own
-   receive clock the order *flips*, because my collector stamps the 3–4× heavier perp
-   stream later than spot. Findings 2 and 3 fit together: a 2 ms lead is over long
-   before any 1-second feature can see it, and it is shorter than my own receive
-   latency.
+3. **Perp trades lead spot trades by about 2 ms.** On raw trade ticks timestamped by
+   Binance's own trade clock, the 1 ms cross-correlation peaks at +2 ms (perp first).
+   The perp-first side wins in 76 of 78 pre-holdout hours and in 20 of 20 holdout hours.
+   The same trades on my own receive clock show the same lead (78 of 78 hours), so it is
+   not just an offset between the exchange's spot and futures clocks. For *mid quotes* on my receive clock the
+   order is reversed, for reasons I cannot yet separate (collector backlog on the heavy
+   perp quote stream, or quotes and trades genuinely moving in a different order;
+   DECISIONS E1). Findings 2 and 3 fit together: a 2 ms lead is over long before any
+   1-second feature can see it.
 4. **The choice of validation scheme decides the story.** Three time-aware schemes
    agree that the perp adds nothing. Shuffled K-fold "finds" a significant perp gain
    (5 of 5 folds) and inflates IC by up to 45 %.
@@ -74,21 +76,28 @@ DECISIONS.md.
 | D8 | Is the apparent "spot first" asymmetry at 100 ms my collector? | after R1 results | likely, but confounded with quiet hours | vanishes in hours with perp p99 receive latency < 100 ms |
 | **R2** | Is *whether* spot moves easier to predict than *which way*? (08) | after R1 results, before running | **mostly refuted** | at 5 s, direction AUC 0.71–0.76 > move AUC 0.64–0.67 in 3 of 4 folds; hurdle gain < s.e. (`zeros_auc.png`) |
 | **R3** | Does the validation scheme change the R1 conclusion? (14) | after R1 results, before running | **no, for every defensible scheme** | expanding, rolling and purged blocked K-fold agree; shuffled K-fold would flip R1 (`schemes.png`) |
-| **R4** | Does the perp lead at 1 ms? On which clock? (03) | **after the holdout**, before running | **perp leads by ~2 ms on the exchange clock; confirmed on the holdout period**; no volatility dependence | asymmetry +0.207 ± 0.012 (pre) and +0.223 ± 0.018 (holdout), peak +2 ms (`leadlag_ms.png`) |
+| **R4** | Does the perp lead at 1 ms? On which clock? (03) | **after the holdout**, before running | **perp trades lead spot trades by ~2 ms; confirmed on the holdout period**; no volatility dependence; mid quotes on the local clock reversed | trades, exchange clock: asymmetry +0.207 ± 0.012 (pre), +0.223 ± 0.018 (holdout); same trades, local clock: +0.322 ± 0.014 (post-hoc control, E1); peak +2 ms (`leadlag_ms.png`) |
 
 R2–R4 were added after R1's results had been seen. They are labelled as such, and none
 of them changed the models.
 
-**Caveat on R4.** 2 ms is the same size as a possible offset between Binance's spot and
-futures matching-engine clocks, and trade time T has 1 ms resolution, so part of the
-lead could be clock offset (declared as a limit in advance).
+**Caveat on R4.** My first comparison changed the clock *and* the series at once (local
+mid quotes vs exchange-time trades), and I wrongly blamed the clock for the flip. An
+external review caught this. The post-hoc control (same trades on my receive clock, pre-holdout
+only, DECISIONS E1) shows the trade lead on both clocks. The engine-clock offset I
+declared as the main limit therefore cannot explain all of it, though the two trade
+streams' receive latencies differ by ~0.4 ms at the median, a small bias in the perp's
+favour on the local clock. Trade time T has 1 ms resolution.
 
 ## Economics (brief §5.3)
 
 `results/breakeven.png`: one non-overlapping trade every h seconds, priced mid to mid,
 from the CV predictions of model B. If every forecast is traded, gross edge is 0.41 bp
 per trade at 5 s and 0.42 bp at 30 s. Trading only the strongest 10–20 % of forecasts
-raises it to 0.8–0.9 bp. The break-even round-trip cost is therefore about 0.4–0.9 bp.
+raises it to 0.8–0.9 bp, but those thresholds are chosen from the whole test period's
+forecasts (a look-ahead in the trading rule), so they are an ex-post magnitude, not a
+tradable rule. The break-even round-trip cost is therefore below 1 bp, and about 0.4 bp
+for the rule with no look-ahead.
 A retail taker pays ~5 bp, so this is at most an input to a maker's quote skew (idea 13,
 not done). Spread crossing, queue position and fills are not modelled.
 
@@ -108,10 +117,14 @@ Full report: `results/data_quality.md` (regenerated by `python -m btcalpha.dq`).
   reconnecting and the first messages arriving. There were also two disconnects:
   3 Dec 12:01 (~14 s silence) and 4 Dec 14:29 (36–60 s, inside the holdout period).
   Grid points whose last spot quote is older than 2 s are dropped: 47 of 278,386
-  pre-holdout points (0.017 %).
+  pre-holdout points (0.017 %). Only the label's end points are checked: 4 (5 s) and
+  103 (30 s) kept labels span a gap with fresh end points, and perp quotes are not
+  freshness-checked separately (none used is older than 2 s; DECISIONS E1).
 - **Receive latency (ts_local − ts_exchange):** median 3–4 ms. But the perp bookTicker
   p99 reached **27 s** in its worst hour: my 1-vCPU collector backlogs on the heavy perp
-  stream in busy hours. This is the root of D8 and of the clock flip in R4.
+  stream in busy hours. This is the root of D8 and a candidate cause of the reversed
+  quote order in R4. Hourly stats are per raw partition (a file is filed under the hour
+  of its first message), not exact clock hours.
   0.1–0.5 % of latencies are negative, which is clock skew between my box and the
   exchange (chrony offset ~3 ms).
 - **Book sanity:** 0 crossed quotes, 0 zero spreads, 0 duplicate or backwards update ids
@@ -218,8 +231,8 @@ AI_USAGE.md       how AI tools were used
    not only trades.
 2. **Fix the collector's timing before chasing any sub-second signal.** Run one process
    per stream (or at least per venue) on a box with more than one core, and log queue
-   depth. The perp stream's receive latency reached a p99 of 27 s in busy hours, and R4
-   shows this alone reverses the apparent order of events.
+   depth. The perp stream's receive latency reached a p99 of 27 s in busy hours, a
+   candidate cause of the reversed quote order in R4.
 3. **Test, with a pre-registered split, whether perp features help in calm regimes and
    break in volatile ones.** This is the R3 post-hoc observation. It needs many more days
    and more than one volatile episode on each side of the split.
@@ -244,7 +257,13 @@ AI_USAGE.md       how AI tools were used
   99.998 % uptime from process restarts. The streams were silent for longer than that
   around each seam.
 - **Collector design:** a single asyncio loop on one vCPU stamps all streams. That was
-  fine for a 1 s grid, and it is wrong for anything sub-second.
+  fine for a 1 s grid, and it is wrong for anything sub-second. Its failure paths are
+  also weak: a persistently failing flush keeps rows in memory without bound, a failed
+  final flush still logs `stop`, and a dead background task is only noticed at shutdown.
+- **Change one thing per comparison.** R4's first local-vs-exchange comparison also
+  switched from quotes to trades, and I drew the wrong conclusion from it.
+- **Pair model comparisons on identical rows.** In `run_cv.py` models A and B each drop
+  their own unusable rows (29 rows differ). R3 does it properly and gives the same answer.
 - **Commit results as I go.** `results/` was only committed on 5 Dec.
 
 ## Notes
@@ -253,6 +272,9 @@ AI_USAGE.md       how AI tools were used
   from notes, logs and shell history. R1 was committed before any modelling code; from
   R1 onwards the log was kept as I went.
 - AI tools were used throughout; see `AI_USAGE.md`.
+- An external review of the repository on 7 Dec found several errors. They are
+  documented, with their measured size, in DECISIONS E1. The frozen models were not
+  changed.
 - Main references: Cont, Kukanov & Stoikov (2014); Stoikov (2018); Hasbrouck (1995);
   Alexander et al. (2020); Hoffmann, Rosenbaum & Yoshida (2013); López de Prado (2018),
   ch. 7; Gould & Bonart (2016).
