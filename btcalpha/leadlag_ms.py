@@ -147,8 +147,9 @@ def main():
     hourly["clean"] = hourly["hour"].map(p99) < CLEAN_P99_MS
     # volatility terciles over the pre-holdout hours (same cut for both clocks). Not used
     # on the holdout: too few hours, mostly one regime (R4).
-    if not holdout:
-        rv_h = hourly.drop_duplicates("hour").set_index("hour")["spot_rv_bp"]
+    rv_h = hourly.drop_duplicates("hour").set_index("hour")["spot_rv_bp"]
+    with_vol = not holdout and rv_h.nunique() >= 3     # e.g. the 1-hour sample has too few
+    if with_vol:
         terc = pd.qcut(rv_h, 3, labels=["low", "mid", "high"])
         hourly["vol_tercile"] = hourly["hour"].map(terc)
     hourly.to_csv(RESULTS_DIR / f"leadlag_ms{tag}_hourly.csv", index=False)
@@ -157,9 +158,9 @@ def main():
                                index=pd.Index(lags, name="lag_ms_spot_after_perp"))
     pooled_corr.to_csv(RESULTS_DIR / f"leadlag_ms{tag}_pooled.csv")
 
-    summ = summarise(hourly, pooled_corr, with_vol=not holdout)
+    summ = summarise(hourly, pooled_corr, with_vol=with_vol)
     summ.to_csv(RESULTS_DIR / f"leadlag_ms{tag}_summary.csv", index=False)
-    plot(pooled_corr, hourly, tag)
+    plot(pooled_corr, hourly, tag, with_vol)
     print(summ.to_string(index=False))
 
 
@@ -184,9 +185,9 @@ def summarise(hourly: pd.DataFrame, pooled_corr: pd.DataFrame, with_vol: bool = 
     return pd.DataFrame(out)
 
 
-def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = ""):
+def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = "", with_vol: bool = True):
     period = "holdout period" if tag else "pre-holdout"
-    fig, axes = plt.subplots(1, 3 if not tag else 2, figsize=(18 if not tag else 12, 4.6))
+    fig, axes = plt.subplots(1, 3 if with_vol else 2, figsize=(18 if with_vol else 12, 4.6))
     for ax, clock, title in ((axes[0], "local", "local receive clock, mid quotes"),
                              (axes[1], "exchange", "exchange clock (trade time T), trades")):
         c = pooled_corr[clock].loc[-100:100]
@@ -194,7 +195,7 @@ def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = ""):
         ax.axvline(0, color="k", lw=0.8)
         ax.set(title=f"{title}\n1 ms cross-correlation, {period}", ylabel="correlation of 1 ms returns",
                xlabel="lag k (ms): spot return k after perp return (k > 0 = perp leads)")
-    if tag:
+    if not with_vol:
         fig.tight_layout()
         fig.savefig(RESULTS_DIR / f"leadlag_ms{tag}.png", dpi=130)
         return
