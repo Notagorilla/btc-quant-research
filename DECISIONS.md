@@ -359,3 +359,78 @@ the window, 3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 69.5k grid points per horizon.
   One holdout period cannot settle it either way.
 - A single holdout gives one number per cell, with no error bar of its own. I did not
   re-run it, slice it, or look at it beyond this table.
+
+---
+
+## R4 — Does the perp lead spot at millisecond resolution? (5–6 Dec, **after the holdout**)
+
+**Provenance — read first.** Added on 6 Dec, **after** the single holdout evaluation (H1),
+so the holdout is no longer my last substantive commit; README says so. This is a
+*descriptive* measurement, not a model: nothing here is used to pick features or
+models, and models A and B are not changed or re-evaluated. Measured first on
+pre-holdout raw ticks (30 Nov 14:14 → 3 Dec 19:36 UTC), then once on the holdout period
+as a pre-declared out-of-sample check (below). Written and committed before any R4 code
+was run on real data.
+
+**Why.** R1's tools cannot see a lead shorter than ~100 ms. The cross-correlation used
+100 ms bins and peaked in the 0 bin; the predictive test samples once a second, by which
+time spot has already caught up with any sub-100 ms perp move. So "B adds nothing over A"
+is partly built into the 1 s grid, and R1's own question — *by how many milliseconds?* —
+is unanswered.
+
+**What I think is true.**
+1. On raw ticks at 1 ms resolution, the perp leads spot by a few to a few tens of
+   milliseconds: the cross-correlation of 1 ms returns peaks at a small positive lag
+   (perp first), and there is more correlation on the perp-first side than on the
+   spot-first side within ±50 ms.
+2. This holds on the **exchange clock** too — trade prices timestamped by Binance's own
+   trade time T on both venues — which removes my collector's receive latency (D8) from
+   the measurement.
+3. The lead is larger in high-volatility hours (brief idea 03: "does the lead vary with
+   volatility?").
+
+**Mechanism.** As R1: informed and leveraged flow hits the perp first; spot is moved by
+arbitrageurs whose reaction time is milliseconds, not seconds.
+
+**Test.**
+- *Local clock, mid quotes:* last spot and perp mid received at or before each 1 ms grid
+  point; 1 ms log returns; cross-correlation corr(r_spot(t+k), r_perp(t)) for
+  k ∈ [−500, +500] ms, computed hour by hour (FFT) and pooled.
+- *Exchange clock, trades:* the same with last trade price, indexed by Binance trade
+  time T (ms resolution; trades in the same millisecond count as simultaneous).
+- *Asymmetry per hour:* A = Σ_{k=1..50 ms} corr_k − Σ_{k=−50..−1 ms} corr_k
+  (> 0 = perp first). Hours are the unit of uncertainty: mean ± s.e. across hours,
+  overall and split by (a) spot realised-volatility tercile of the hour and (b) D8 clean
+  vs busy hours (perp p99 receive latency < 100 ms).
+
+**What would convince me I am wrong.**
+- On the exchange clock, mean A across hours is ≤ 0 or within 2 s.e. of 0, or the pooled
+  peak is at k ≤ 0 → no perp lead even at 1 ms; R1's refutation stands at every
+  resolution I can measure.
+- A > 0 on the local clock but not on the exchange clock → the local-clock lead is my
+  collector, not the market.
+- A is not larger in the top volatility tercile than in the bottom one (difference
+  within 2 s.e.) → hypothesis 3 is false.
+
+**Out-of-sample confirmation on the holdout period — a second, pre-declared look at the
+holdout.** After the pre-holdout run, and without changing any code, setting or
+threshold in between, the same measurement is run **once** on the holdout period
+(3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 19 hours): `python -m btcalpha.leadlag_ms --holdout`,
+which refuses to run twice. This is the second time the holdout is touched; the first
+(H1, models A and B) is not changed or re-run. It is for a new, descriptive question
+and is declared here before either run. Only hypotheses 1–2 are checked there (too few
+hours, mostly one volatility regime, for hypothesis 3).
+- *Confirmed* if, on the exchange clock, the holdout's mean hourly asymmetry has the
+  same sign as the pre-holdout one and is more than 2 s.e. from 0, and the pooled peak
+  lag is on the same side of 0.
+- *Not confirmed* otherwise, and the pre-holdout result is then reported as not
+  replicated.
+
+**Limits stated in advance.** 1 ms is the exchange's timestamp resolution, so a lead below
+~1–2 ms is invisible. Spot and futures run on different matching engines whose clocks
+may differ by a few ms; a constant offset would shift the whole curve. Trade prices
+bounce between bid and ask, which adds noise but should not create a lead.
+
+**Reading.** Hoffmann, Rosenbaum & Yoshida (2013) give the formal lead-lag estimator for
+asynchronous data; the 1 ms grid with last-value sampling is a simpler approximation of
+it. Alexander et al. (2020); Hasbrouck (1995).
