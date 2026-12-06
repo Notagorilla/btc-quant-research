@@ -186,13 +186,13 @@ def summarise(hourly: pd.DataFrame, pooled_corr: pd.DataFrame, with_vol: bool = 
 
 def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = ""):
     period = "holdout period" if tag else "pre-holdout"
-    fig, axes = plt.subplots(1, 3 if not tag else 2, figsize=(16 if not tag else 11, 4.2))
+    fig, axes = plt.subplots(1, 3 if not tag else 2, figsize=(18 if not tag else 12, 4.6))
     for ax, clock, title in ((axes[0], "local", "local receive clock, mid quotes"),
-                             (axes[1], "exchange", "exchange clock (trade time T), trade prices")):
+                             (axes[1], "exchange", "exchange clock (trade time T), trades")):
         c = pooled_corr[clock].loc[-100:100]
         ax.bar(c.index, c.values, width=0.9)
         ax.axvline(0, color="k", lw=0.8)
-        ax.set(title=f"1 ms cross-correlation, {title}\n({period})", ylabel="correlation of 1 ms returns",
+        ax.set(title=f"{title}\n1 ms cross-correlation, {period}", ylabel="correlation of 1 ms returns",
                xlabel="lag k (ms): spot return k after perp return (k > 0 = perp leads)")
     if tag:
         fig.tight_layout()
@@ -206,7 +206,7 @@ def plot(pooled_corr: pd.DataFrame, hourly: pd.DataFrame, tag: str = ""):
         ax.errorbar(np.arange(3) + (j - 0.5) * 0.15, m, yerr=se, fmt="o", capsize=3, label=clock)
     ax.axhline(0, color="k", lw=0.8)
     ax.set_xticks(range(3), [f"{g} vol" for g in groups])
-    ax.set(title=f"Asymmetry by volatility tercile of the hour (±{ASYM_MS} ms)",
+    ax.set(title=f"Lead asymmetry (±{ASYM_MS} ms) by volatility\ntercile of the hour, pre-holdout",
            ylabel="Σcorr(perp first) − Σcorr(spot first), mean ± s.e. over hours")
     ax.legend(fontsize=8)
     fig.tight_layout()

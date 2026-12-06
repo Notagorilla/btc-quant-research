@@ -1,0 +1,28 @@
+{"ts_local": 1796046319677232, "event": "start", "connections": ["spot", "um_public", "um_market"]}
+{"ts_local": 1796046319776511, "event": "connect", "conn": "spot", "session": 1}
+{"ts_local": 1796046319780079, "event": "connect", "conn": "um_public", "session": 1}
+{"ts_local": 1796046319784613, "event": "connect", "conn": "um_market", "session": 1}
+{"ts_local": 1796046460653267, "event": "stop"}
+{"ts_local": 1796048058992733, "event": "start", "connections": ["spot", "um_public", "um_market"]}
+{"ts_local": 1796048059073013, "event": "connect", "conn": "um_public", "session": 1}
+{"ts_local": 1796048059076703, "event": "connect", "conn": "spot", "session": 1}
+{"ts_local": 1796048059077418, "event": "connect", "conn": "um_market", "session": 1}
+{"ts_local": 1796192753493250, "event": "stop"}
+{"ts_local": 1796192755843449, "event": "start", "connections": ["spot", "um_public", "um_market"]}
+{"ts_local": 1796192756008626, "event": "connect", "conn": "spot", "session": 1}
+{"ts_local": 1796192756010695, "event": "connect", "conn": "um_market", "session": 1}
+{"ts_local": 1796192756013348, "event": "connect", "conn": "um_public", "session": 1}
+{"ts_local": 1796279405486518, "event": "stop"}
+{"ts_local": 1796279408144597, "event": "start", "connections": ["spot", "um_public", "um_market"]}
+{"ts_local": 1796279408317482, "event": "connect", "conn": "spot", "session": 1}
+{"ts_local": 1796279408321460, "event": "connect", "conn": "um_public", "session": 1}
+{"ts_local": 1796279408321704, "event": "connect", "conn": "um_market", "session": 1}
+{"ts_local": 1796279443982431, "event": "stop"}
+{"ts_local": 1796279446128625, "event": "start", "connections": ["spot", "um_public", "um_market"]}
+{"ts_local": 1796279446300210, "event": "connect", "conn": "spot", "session": 1}
+{"ts_local": 1796279446302374, "event": "connect", "conn": "um_market", "session": 1}
+{"ts_local": 1796279446304218, "event": "connect", "conn": "um_public", "session": 1}
+{"ts_local": 1796299306043497, "event": "disconnect", "conn": "um_public", "session": 1, "error": "ConnectionClosedError(None, None, None)"}
+{"ts_local": 1796299307143356, "event": "connect", "conn": "um_public", "session": 2}
+{"ts_local": 1796394595581779, "event": "disconnect", "conn": "um_public", "session": 2, "error": "ConnectionClosedError(None, None, None)"}
+{"ts_local": 1796394596759291, "event": "connect", "conn": "um_public", "session": 3}

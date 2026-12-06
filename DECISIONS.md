@@ -336,7 +336,7 @@ reason to run the collector on a bigger box next time.
 
 `python -m btcalpha.holdout`, run once on the final models (A and B, delay 0, alpha 10,
 trained on all pre-holdout rows). Output: `results/holdout.json`. Holdout = last 20 % of
-the window, 3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 69.5k grid points per horizon.
+the window, 3 Dec 19:34 → 4 Dec 14:54 UTC, ≈ 69.5k grid points per horizon.
 
 | h | model | R²_zero | IC | rank IC | RMSE (bp) | dir. acc. at θ |
 |---|---|---|---|---|---|---|
@@ -368,7 +368,7 @@ the window, 3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 69.5k grid points per horizon.
 so the holdout is no longer my last substantive commit; README says so. This is a
 *descriptive* measurement, not a model: nothing here is used to pick features or
 models, and models A and B are not changed or re-evaluated. Measured first on
-pre-holdout raw ticks (30 Nov 14:14 → 3 Dec 19:36 UTC), then once on the holdout period
+pre-holdout raw ticks (30 Nov 14:14 → 3 Dec 19:34 UTC), then once on the holdout period
 as a pre-declared out-of-sample check (below). Written and committed before any R4 code
 was run on real data.
 
@@ -415,7 +415,7 @@ arbitrageurs whose reaction time is milliseconds, not seconds.
 **Out-of-sample confirmation on the holdout period — a second, pre-declared look at the
 holdout.** After the pre-holdout run, and without changing any code, setting or
 threshold in between, the same measurement is run **once** on the holdout period
-(3 Dec 19:36 → 4 Dec 14:54 UTC, ≈ 19 hours): `python -m btcalpha.leadlag_ms --holdout`,
+(3 Dec 19:34 → 4 Dec 14:54 UTC, ≈ 19 hours): `python -m btcalpha.leadlag_ms --holdout`,
 which refuses to run twice. This is the second time the holdout is touched; the first
 (H1, models A and B) is not changed or re-run. It is for a new, descriptive question
 and is declared here before either run. Only hypotheses 1–2 are checked there (too few
