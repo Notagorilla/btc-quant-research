@@ -434,3 +434,42 @@ bounce between bid and ask, which adds noise but should not create a lead.
 **Reading.** Hoffmann, Rosenbaum & Yoshida (2013) give the formal lead-lag estimator for
 asynchronous data; the 1 ms grid with last-value sampling is a simpler approximation of
 it. Alexander et al. (2020); Hasbrouck (1995).
+
+## R4 — Result (6 Dec): the perp leads spot by ~2 ms on the exchange clock; replicated on the holdout period
+
+Tables: `results/leadlag_ms*_summary.csv`, `*_hourly.csv`, `*_pooled.csv`; figures
+`results/leadlag_ms.png` (pre-holdout), `results/leadlag_ms_holdout.png`. Asymmetry
+A = Σcorr(k = 1..50 ms) − Σcorr(k = −50..−1 ms), mean ± s.e. over hours.
+
+| clock | period | hours | A, mean ± s.e. | hours with A > 0 | pooled peak lag |
+|---|---|---|---|---|---|
+| exchange (trade time T) | pre-holdout | 78 | **+0.207 ± 0.012** | 76/78 | **+2 ms** |
+| exchange (trade time T) | holdout | 20 | **+0.223 ± 0.018** | 20/20 | **+2 ms** |
+| local (receive time) | pre-holdout | 78 | −0.068 ± 0.014 | 24/78 | +2 ms |
+| local (receive time) | holdout | 20 | −0.103 ± 0.017 | 1/20 | +1 ms |
+
+- **Hypotheses 1–2 hold, and the pre-declared holdout check confirms them.** On Binance's
+  own clock, correlation of 1 ms returns is sharply peaked at +1/+2 ms (perp first):
+  pre-holdout 0.043 / 0.049 at +1 / +2 ms vs 0.019 at 0 and 0.014 at −1 ms. Same sign,
+  > 2 s.e. and the same peak on the holdout period, as required.
+- **Hypothesis 3 is refuted.** Exchange-clock A in the top vs bottom volatility tercile:
+  0.211 vs 0.182, a difference of 0.03 with s.e. ≈ 0.03. No evidence the lead grows
+  with volatility.
+- **On my own receive clock the order flips.** Local-clock A is negative, most of all in
+  busy hours (−0.102 vs −0.024 in D8-clean hours) and in high-volatility hours (−0.141).
+  This is what D8 suspected: the perp stream, 3–4× heavier, is received and stamped
+  later and more erratically than spot, which smears the perp series and moves it
+  later on my clock. **What my box sees is not the market's order of events** — the
+  exchange clock settles the D8 confound that the hour split could not.
+- **Limit (as declared): a ~2 ms lead is the same size as a possible offset between the
+  spot and futures matching engines' clocks,** and the exchange stamps whole ms, so I
+  cannot rule out that part of it is clock offset. *Post-hoc, not tested:* the
+  local-clock curve, which is a single clock and biased *against* the perp, still peaks
+  at +1–2 ms, which is hard to explain by an engine-clock offset alone.
+
+**What this does to R1.** Both are true: the perp does lead, and R1's refutation stands.
+The lead is ~2 ms, so it is invisible in 100 ms bins and gone long before the next
+1-second grid point; and it is shorter than my own receive latency (median 3–5 ms, p99
+tens to hundreds of ms), so nobody on my box could trade it. That is why model B adds
+nothing at 5 s and 30 s and why the latency-decay curve (R1) is flat from 0 ms: by the
+time any feature is measured, the lead is already over.
