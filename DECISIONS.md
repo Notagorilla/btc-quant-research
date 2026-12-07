@@ -578,7 +578,7 @@ even though BTC's tick is tiny relative to its price.
 | book | `s_qi` queue imbalance (bq − aq)/(bq + aq) | a thinner ask queue is depleted first, so the next mid move is up | Cont & de Larrard (2013); Gould & Bonart (2016) | strongest feature: rank IC 0.25, largest coefficient in A at both horizons |
 | book | `s_micro_dev_bps` size-weighted mid − mid | first-order micro-price: the expected next mid | Stoikov (2018) | identical to spread/2 × QI (corr 1.000). With a one-tick spread it adds nothing to QI beyond outliers when the spread widens (Pearson IC 0.01, rank IC 0.24 ≈ QI). Stoikov's micro-price is a *nonlinear* function of imbalance and spread estimated from transitions; the linear version cannot capture that |
 | book | `s_spread_bps` | wide spreads mark uncertainty and adverse selection | Glosten & Milgrom (1985) | sign-symmetric, so no linear effect on direction expected: IC ≈ 0 |
-| flow | `s_ofi_1s`, `s_ofi_5s` order-flow imbalance | price changes are linear in OFI over the same interval; OFI is persistent, so its past predicts the next interval | Cont, Kukanov & Stoikov (2014); Xu, Gould & Howison (2019); Kolm, Turiel & Westray (2023) | OFI 1 s rank IC 0.15; the 5 s window adds little once 1 s is in (negative partial coefficient, collinear) |
+| flow | `s_ofi_1s`, `s_ofi_5s` order-flow imbalance | price changes are linear in OFI over the same interval; OFI is persistent, so its past predicts the next interval | Cont, Kukanov & Stoikov (2014); Xu, Gould & Howison (2018); Kolm, Turiel & Westray (2023) | OFI 1 s rank IC 0.15; the 5 s window adds little once 1 s is in (negative partial coefficient, collinear) |
 | flow | `s_flow_1s`, `s_flow_5s` signed trade volume | trades carry information (price impact) and their signs are long-memory because large orders are split | Kyle (1985); Hasbrouck (1991); Lillo & Farmer (2004); Bouchaud, Farmer & Lillo (2009) | rank IC 0.09 (1 s), weaker than OFI, as CKS (2014) find for trades vs all book events |
 | state | `s_ret_1s/5s/30s` past mid returns | mid returns have no bid-ask bounce, so short-term continuation from order-flow persistence, or reversal after liquidity shocks; sign is empirical | Hasbrouck (1991); Bouchaud et al. (2004) | rank IC 0.11 at 1 s: continuation, consistent with persistent flow |
 | state | `s_rv_30s`, `s_ntr_5s` realised vol, trade count | activity and volatility set the *scale* of the next move, not its sign (trading-time view) | Ané & Geman (2000) | IC ≈ 0 for direction, as expected |
@@ -604,7 +604,8 @@ even though BTC's tick is tiny relative to its price.
 
 **References (in addition to README).** Ané & Geman (2000), *J. Finance* 55(5);
 Bouchaud, Bonart, Donier & Gould (2018), *Trades, Quotes and Prices*, CUP; Bouchaud,
-Farmer & Lillo (2009), in *Handbook of Financial Markets: Dynamics and Evolution*;
+Farmer & Lillo (2009), in Hens & Schenk-Hoppé (eds), *Handbook of Financial Markets:
+Dynamics and Evolution*, North-Holland, 57–156;
 Bouchaud, Gefen, Potters & Wyart (2004), *Quantitative Finance* 4(2); Cont & de Larrard
 (2013), *SIAM J. Financial Mathematics* 4(1); Cont, Kukanov & Stoikov (2014), *J.
 Financial Econometrics* 12(1); Engle & Granger (1987), *Econometrica* 55(2); Glosten &
@@ -613,4 +614,4 @@ Microstructure and Liquidity* 2(2); Hasbrouck (1991), *J. Finance* 46(1); Hasbro
 (1995), *J. Finance* 50(4); Kolm, Turiel & Westray (2023), *Mathematical Finance* 33(4);
 Kyle (1985), *Econometrica* 53(6); Lillo & Farmer (2004), *Studies in Nonlinear Dynamics
 & Econometrics* 8(3); Stoikov (2018), *Quantitative Finance* 18(12); Xu, Gould & Howison
-(2019), *Multi-level order-flow imbalance in a limit order book*, arXiv:1907.06230.
+(2018), *Market Microstructure and Liquidity* 4(3–4), 1950011 (arXiv:1907.06230).
