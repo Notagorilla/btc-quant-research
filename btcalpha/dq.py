@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .config import CUTOFF, DERIVED_DIR, RAW_DIR, RESULTS_DIR, ROOT, STALE_MS, START, to_us
+from .build_grid import read_partition
 from .data import load_grid
 from .features import targets
 
@@ -29,6 +30,31 @@ def md(df: pd.DataFrame) -> str:
     return "\n".join(rows)
 
 LOG_DIR = ROOT / "logs"
+
+
+STREAMS = {"spot bbo": ("binance_spot", "bbo"), "spot trade": ("binance_spot", "trade"),
+           "perp bbo": ("binance_um", "bbo"), "perp trade": ("binance_um", "trade")}
+SEAM_WINDOW_S = 120
+
+
+def stream_silence(t: pd.Timestamp, window_s: int = SEAM_WINDOW_S) -> dict:
+    """Longest gap (s) between consecutive rows *on disk* per stream, within +-window_s
+    of t. Measured on the Parquet files, so it covers a quiet stream and a failed write
+    alike. Uses ts_local only (no prices)."""
+    lo, hi = to_us(t) - window_s * 1_000_000, to_us(t) + window_s * 1_000_000
+    out = {}
+    for name, (venue, kind) in STREAMS.items():
+        ts = []
+        for h in {(t - pd.Timedelta(seconds=window_s)).floor("h") - pd.Timedelta(hours=1),
+                  (t - pd.Timedelta(seconds=window_s)).floor("h"),
+                  (t + pd.Timedelta(seconds=window_s)).floor("h")}:
+            tbl = read_partition(venue, kind, h, ["ts_local"])
+            if tbl is not None:
+                ts.append(tbl.column("ts_local").to_numpy())
+        x = np.sort(np.concatenate(ts)) if ts else np.array([])
+        x = x[(x >= lo) & (x < hi)]
+        out[name] = float(np.diff(x).max() / 1e6) if len(x) > 1 else np.nan
+    return out
 
 
 def read_jsonl(path):
@@ -60,16 +86,26 @@ def main():
         for _, s in stops.iterrows():
             nxt = ev[(ev.event == "start") & (ev.time > s.time)]
             if len(nxt):
-                seams.append((s.time, (nxt.iloc[0].time - s.time).total_seconds()))
+                seams.append({"time": s.time, "event": "restart", "conn": "all",
+                              "process_gap_s": (nxt.iloc[0].time - s.time).total_seconds()})
         for etype in ("disconnect", "stale"):
             for _, r in ev[ev.event == etype].iterrows():
-                seams.append((r.time, np.nan))
+                seams.append({"time": r.time, "event": etype, "conn": r.get("conn", ""),
+                              "process_gap_s": 0.0})
         if seams:
-            lines += ["| time (UTC) | gap (s) |", "|---|---|"]
-            lines += [f"| {t:%Y-%m-%d %H:%M:%S} | {g:.1f} |" for t, g in sorted(seams)]
-            total_gap = np.nansum([g for _, g in seams])
-            lines += ["", f"Process downtime from restarts: {total_gap:.1f} s "
-                          f"→ uptime {100 * (1 - total_gap / (win_h * 3600)):.4f} %.", ""]
+            tab = pd.DataFrame(sorted(seams, key=lambda d: d["time"]))
+            sil = pd.DataFrame([stream_silence(t) for t in tab.time])
+            tab = pd.concat([tab, sil.add_prefix("silence_s ")], axis=1)
+            tab["time"] = tab.time.dt.strftime("%Y-%m-%d %H:%M:%S")
+            total_gap = tab.process_gap_s.sum()
+            lines += [f"Process gaps and the longest silence of each stream within ±{SEAM_WINDOW_S} s, "
+                      "measured on the Parquet files on disk (so a quiet stream and a failed "
+                      "write both show up). A disconnect stops one connection, not the process.", "",
+                      md(tab.set_index("time").round(1)), "",
+                      f"Process downtime from restarts: {total_gap:.1f} s "
+                      f"→ process uptime {100 * (1 - total_gap / (win_h * 3600)):.4f} %. "
+                      "Stream silences around these events are longer: they include "
+                      "reconnecting and waiting for the first message.", ""]
 
     # ---- message rates per minute
     st = read_jsonl(LOG_DIR / "stats.jsonl")

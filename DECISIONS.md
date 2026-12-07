@@ -567,9 +567,10 @@ all pre-holdout rows, descriptive only).
 
 **The fact that organises everything: the spread is one tick.** BTCUSDT's spread is
 exactly one tick 99.5 % of the time on spot (0.01 USDT) and 99.1 % on the perp (0.1 USDT).
-In that regime there is no room inside the spread, so the mid moves only when one of
-the two best queues is depleted or cancelled away. So
-the question "where does the mid go next?" becomes "which queue empties first?".
+With a one-tick spread there is no room to quote inside it, so changes in the two best
+queues are especially important for the next mid move: most moves happen when a best
+queue is depleted or cancelled away. "Where does the mid go next?" is then largely
+"which queue empties first?".
 This is the large-tick setting of Cont & de Larrard (2013) and Bouchaud et al. (2018),
 even though BTC's tick is tiny relative to its price.
 
@@ -586,8 +587,9 @@ even though BTC's tick is tiny relative to its price.
 | perp | `p_basis_dev_bps` basis minus its 5-min mean | spot and perp are cointegrated; a deviation from the usual basis should close | Engle & Granger (1987) | rank IC 0.14 at 5 s, but the coefficient in B is ≈ 0 once perp returns are in |
 
 **What this check teaches, beyond the table.**
-- *Most of model A is queue imbalance, which is what the one-tick spread predicts.* A
-  minimal model of QI plus 1 s OFI would carry most of the signal.
+- *Queue imbalance is the largest part of model A, which is what the one-tick spread
+  predicts.* Hypothesis, not tested: a minimal model of QI plus 1 s OFI would keep most
+  of the forecasting power.
 - *Heavy tails.* For many features the rank IC is several times the Pearson IC (micro-
   price deviation 0.24 vs 0.01; past 5 s return 0.08 vs 0.00). Linear ridge on raw values
   lets rare wide-spread or burst seconds dominate. Rank- or clip-transformed inputs would

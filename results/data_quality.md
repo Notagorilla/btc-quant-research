@@ -8,15 +8,17 @@ Raw Parquet on disk: 7.05 GB (includes capture after the cutoff).
 
 Counts: {'connect': 14, 'start': 4, 'stop': 3, 'disconnect': 2}
 
-| time (UTC) | gap (s) |
-|---|---|
-| 2026-12-02 06:25:53 | 2.4 |
-| 2026-12-03 06:30:05 | 2.7 |
-| 2026-12-03 06:30:43 | 2.1 |
-| 2026-12-03 12:01:46 | nan |
-| 2026-12-04 14:29:55 | nan |
+Process gaps and the longest silence of each stream within ±120 s, measured on the Parquet files on disk (so a quiet stream and a failed write both show up). A disconnect stops one connection, not the process.
 
-Process downtime from restarts: 7.2 s → uptime 99.9979 %.
+| time | event | conn | process_gap_s | silence_s spot bbo | silence_s spot trade | silence_s perp bbo | silence_s perp trade |
+|---|---|---|---|---|---|---|---|
+| 2026-12-02 06:25:53 | restart | all | 2.4 | 10.9 | 11.6 | 11.0 | 11.0 |
+| 2026-12-03 06:30:05 | restart | all | 2.7 | 15.7 | 15.8 | 15.6 | 15.6 |
+| 2026-12-03 06:30:43 | restart | all | 2.1 | 15.7 | 15.8 | 15.6 | 15.6 |
+| 2026-12-03 12:01:46 | disconnect | um_public | 0.0 | 13.7 | 13.9 | 6.8 | 7.0 |
+| 2026-12-04 14:29:55 | disconnect | um_public | 0.0 | 57.5 | 57.6 | 36.7 | 60.3 |
+
+Process downtime from restarts: 7.2 s → process uptime 99.9979 %. Stream silences around these events are longer: they include reconnecting and waiting for the first message.
 
 ## Message rates (msg/s, per-minute windows)
 
