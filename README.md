@@ -341,6 +341,12 @@ AI_USAGE.md       how AI tools were used
 
 ## Notes
 
+- **The git repository was only created on 5 Dec.** The collector ran from 30 Nov on
+  code that lived only on the VPS and my laptop. Its first commit (`8d9ddf2`, 5 Dec) is
+  the version running at that point and has not changed since, so the commit history
+  does not show the collector's development from 30 Nov to 4 Dec. What happened in that
+  period is in DECISIONS D1–D6, `logs/events.jsonl` and the data-quality report.
+  Everything from the research question (R1) onwards was committed as I went.
 - DECISIONS D1–D7 (collector and data choices, 30 Nov – 4 Dec) were written up on 5 Dec
   from notes, logs and shell history. R1 was committed before any modelling code; from
   R1 onwards the log was kept as I went.
