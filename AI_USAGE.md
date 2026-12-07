@@ -18,7 +18,9 @@
   R4's first comparison changed clock and series at once (my reading of it was wrong),
   M3 overstated the gap rule, A and B were not row-paired, the break-even thresholds
   look ahead, and others. Claude Code then measured each one, ran one post-hoc control
-  for R4 on pre-holdout data, and fixed or documented each (DECISIONS E1). The frozen
+  for R4 on pre-holdout data, and fixed or documented each (DECISIONS E1). A second
+  round of review showed that E1's own latency argument did not hold; the follow-up
+  check (`latency_t.py`) and the corrected wording are in DECISIONS E2. The frozen
   models were not changed.
 - **To be able to explain every line:** I had it annotate every module with extra
   explanatory comments on a separate local branch (not submitted). Then I went through the
@@ -59,6 +61,8 @@ Smaller slips it made and corrected, which I checked:
 - `dq.py` crashing on an empty log line;
 - in R4, attributing the local-clock reversal to the clock when the series had changed
   too (caught by the external review, not by me or by Claude Code).
+- in E1, arguing from stream-level latency medians that the local-clock result was
+  unbiased (caught in the second review round; the direct check showed a ~1 ms bias).
 
 It also caught one of mine: in a summary I attributed the shuffled-K-fold flip at 5 s to
 "labels sharing 29 s of price path". That is the 30 s overlap; at 5 s labels share 4 s.

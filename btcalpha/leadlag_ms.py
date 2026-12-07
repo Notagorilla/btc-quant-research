@@ -1,10 +1,12 @@
 """R4: spot–perp lead-lag at 1 ms resolution, on raw ticks (DECISIONS R4).
 
-Two clocks:
+Three series:
   local     last spot / perp mid *received* at or before each 1 ms grid point (ts_local).
             What a trader on my box sees; includes my collector's receive latency (D8).
   exchange  last spot / perp *trade price* at or before each 1 ms grid point, indexed by
             Binance's trade time T. Removes my receive latency; ms resolution.
+  local_trades  the same trades indexed by ts_local (control added after review, E1).
+                What my receive path does to this curve is measured in latency_t.py (E2).
 
 For each hour: 1 ms log returns of both venues, cross-correlation
 corr(r_spot(t + k), r_perp(t)) for |k| <= MAX_LAG_MS via FFT, and the asymmetry

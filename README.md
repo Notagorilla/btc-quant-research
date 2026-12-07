@@ -16,15 +16,15 @@ spot, and how fast that lead decays with latency (brief §11, ideas 03 and 12).
 2. **The perp adds nothing at 5 s or 30 s, and R1 is refuted.** Perp features do not
    improve the forecast in CV or on the holdout. The gain is flat in feature delay from
    0 to 1000 ms, and 100 ms cross-correlations peak at zero lag.
-3. **Perp trades lead spot trades by about 2 ms.** On raw trade ticks timestamped by
-   Binance's own trade clock, the 1 ms cross-correlation peaks at +2 ms (perp first).
-   The perp-first side wins in 76 of 78 pre-holdout hours and in 20 of 20 holdout hours.
-   The same trades on my own receive clock show the same lead (78 of 78 hours), so it is
-   not just an offset between the exchange's spot and futures clocks. For *mid quotes* on my receive clock the
-   order is reversed, for reasons I cannot yet separate (collector backlog on the heavy
-   perp quote stream, or quotes and trades genuinely moving in a different order;
-   DECISIONS E1). Findings 2 and 3 fit together: a 2 ms lead is over long before any
-   1-second feature can see it.
+3. **Perp and spot trade returns correlate most at +2 ms, perp first.** On raw trade
+   ticks timestamped by Binance's own trade clock, the 1 ms cross-correlation peaks at
+   +2 ms. The cumulative asymmetry over ±50 ms favours the perp in 76 of 78 pre-holdout
+   hours and in 20 of 20 holdout hours. The same trades on my receive clock agree in
+   direction (78 of 78 hours), but part of that is my receive path, which shifts the
+   curve towards the perp by ~1 ms in a typical hour. For *mid quotes* on my receive
+   clock the peak is also at +1–2 ms, but the cumulative asymmetry is negative, for
+   reasons I cannot yet separate (DECISIONS E1, E2). Findings 2 and 3 fit together: a
+   2 ms effect is over long before any 1-second feature can see it.
 4. **The choice of validation scheme decides the story.** Three time-aware schemes
    agree that the perp adds nothing. Shuffled K-fold "finds" a significant perp gain
    (5 of 5 folds) and inflates IC by up to 45 %.
@@ -76,18 +76,20 @@ DECISIONS.md.
 | D8 | Is the apparent "spot first" asymmetry at 100 ms my collector? | after R1 results | likely, but confounded with quiet hours | vanishes in hours with perp p99 receive latency < 100 ms |
 | **R2** | Is *whether* spot moves easier to predict than *which way*? (08) | after R1 results, before running | **mostly refuted** | at 5 s, direction AUC 0.71–0.76 > move AUC 0.64–0.67 in 3 of 4 folds; hurdle gain < s.e. (`zeros_auc.png`) |
 | **R3** | Does the validation scheme change the R1 conclusion? (14) | after R1 results, before running | **no, for every defensible scheme** | expanding, rolling and purged blocked K-fold agree; shuffled K-fold would flip R1 (`schemes.png`) |
-| **R4** | Does the perp lead at 1 ms? On which clock? (03) | **after the holdout**, before running | **perp trades lead spot trades by ~2 ms; confirmed on the holdout period**; no volatility dependence; mid quotes on the local clock reversed | trades, exchange clock: asymmetry +0.207 ± 0.012 (pre), +0.223 ± 0.018 (holdout); same trades, local clock: +0.322 ± 0.014 (post-hoc control, E1); peak +2 ms (`leadlag_ms.png`) |
+| **R4** | Does the perp lead at 1 ms? On which clock? (03) | **after the holdout**, before running | **trade-return correlation peaks at +2 ms, perp first, on both clocks; confirmed on the holdout period** (exchange clock); no clear volatility dependence on the exchange clock; local mid quotes: peak +1–2 ms but negative cumulative asymmetry | trades, exchange clock: asymmetry +0.207 ± 0.012 (pre), +0.223 ± 0.018 (holdout); same trades, local clock: +0.322 ± 0.014, partly my receive path (post-hoc, E1/E2) (`leadlag_ms.png`, `latency_t.csv`) |
 
 R2–R4 were added after R1's results had been seen. They are labelled as such, and none
 of them changed the models.
 
 **Caveat on R4.** My first comparison changed the clock *and* the series at once (local
-mid quotes vs exchange-time trades), and I wrongly blamed the clock for the flip. An
-external review caught this. The post-hoc control (same trades on my receive clock, pre-holdout
-only, DECISIONS E1) shows the trade lead on both clocks. The engine-clock offset I
-declared as the main limit therefore cannot explain all of it, though the two trade
-streams' receive latencies differ by ~0.4 ms at the median, a small bias in the perp's
-favour on the local clock. Trade time T has 1 ms resolution.
+mid quotes vs exchange-time trades), and I wrongly blamed the clock for the difference.
+External review caught this. A post-hoc control (the same trades on my receive clock,
+pre-holdout only) agrees in direction. A second check measured what my receive path does
+to the curve: weighted by returns, spot's price moves reach my box later than the perp's
+in most hours (~1 ms in a typical hour, 46 of 78 hours), and this explains part of the
+stronger local result (DECISIONS E2). So the size of the lead can only be read on
+Binance's trade time, where a possible offset between the spot and futures engine clocks
+remains the main limit. Trade time T has 1 ms resolution.
 
 ## Economics (brief §5.3)
 
@@ -168,7 +170,7 @@ systemd, chrony. All data is my own capture. No historical archive data was used
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest tests/                  # boundary, split and lead-lag tests (15)
+python -m pytest tests/                  # boundary, split, lead-lag and latency tests (19)
 ```
 
 **Collector** (Python 3.12; runs anywhere Binance is reachable):
@@ -186,13 +188,13 @@ meaningful; the point is that the code runs.
 ```bash
 cp -r sample /tmp/raven_sample           # outputs go to <root>/derived and <root>/results
 export RAVEN_ROOT=/tmp/raven_sample RAVEN_START="2026-12-01 23:00:00" RAVEN_CUTOFF="2026-12-02 00:00:00"
-for m in build_grid dq run_cv zeros schemes leadlag leadlag_ms; do python -m btcalpha.$m; done
+for m in build_grid dq run_cv zeros schemes leadlag leadlag_ms latency_t; do python -m btcalpha.$m; done
 ```
 
 **On the full capture** (same commands without the environment variables). Run as
 modules from the repo root (`python -m btcalpha.run_cv`, not `python btcalpha/run_cv.py`):
 `build_grid` (several minutes) → `dq` → `run_cv` (~3 min) → `zeros`, `schemes`, `leadlag`
-(seconds) → `leadlag_ms` (~3 min). `holdout` and `leadlag_ms --holdout` have already run
+(seconds) → `leadlag_ms`, `latency_t` (~3 min each). `holdout` and `leadlag_ms --holdout` have already run
 once and refuse to run again.
 
 **Notebook:** `notebook.ipynb` reads the tables and figures in `results/` and tells the
@@ -212,6 +214,7 @@ btcalpha/         research package (importable; every result is produced here)
   run_cv.py         baseline, perp model, latency decay, alpha check, break-even
   zeros.py          R2      schemes.py   R3      leadlag.py   R1 xcorr + D8
   leadlag_ms.py     R4      holdout.py   H1      dq.py        data-quality report
+  latency_t.py      receive delay of trades vs trade time (E2)
   make_sample.py    cuts the sample
 tests/            information boundary, validation splits, lead-lag helpers
 results/          every table and figure cited here
@@ -228,7 +231,8 @@ AI_USAGE.md       how AI tools were used
    estimator on raw events instead of a 1 ms grid. Bound the spot/futures engine clock
    offset, for example by comparing the futures bookTicker transaction time with
    futures trade time around the same events. Use perp quotes on the exchange clock,
-   not only trades.
+   not only trades. Fix the trade ids first and build both clocks' grids from the same
+   set, and check sensitivity to quiet vs price-moving periods.
 2. **Fix the collector's timing before chasing any sub-second signal.** Run one process
    per stream (or at least per venue) on a box with more than one core, and log queue
    depth. The perp stream's receive latency reached a p99 of 27 s in busy hours, a
@@ -261,7 +265,9 @@ AI_USAGE.md       how AI tools were used
   also weak: a persistently failing flush keeps rows in memory without bound, a failed
   final flush still logs `stop`, and a dead background task is only noticed at shutdown.
 - **Change one thing per comparison.** R4's first local-vs-exchange comparison also
-  switched from quotes to trades, and I drew the wrong conclusion from it.
+  switched from quotes to trades, and I drew the wrong conclusion from it. My first fix
+  then argued from stream-level latency medians, which cannot bound the delay of the
+  trades that drive a correlation peak (E2).
 - **Pair model comparisons on identical rows.** In `run_cv.py` models A and B each drop
   their own unusable rows (29 rows differ). R3 does it properly and gives the same answer.
 - **Commit results as I go.** `results/` was only committed on 5 Dec.
@@ -272,8 +278,8 @@ AI_USAGE.md       how AI tools were used
   from notes, logs and shell history. R1 was committed before any modelling code; from
   R1 onwards the log was kept as I went.
 - AI tools were used throughout; see `AI_USAGE.md`.
-- An external review of the repository on 7 Dec found several errors. They are
-  documented, with their measured size, in DECISIONS E1. The frozen models were not
+- Two rounds of external review on 7 Dec found several errors. They are documented,
+  with their measured size, in DECISIONS E1 and E2. The frozen models were not
   changed.
 - Main references: Cont, Kukanov & Stoikov (2014); Stoikov (2018); Hasbrouck (1995);
   Alexander et al. (2020); Hoffmann, Rosenbaum & Yoshida (2013); López de Prado (2018),

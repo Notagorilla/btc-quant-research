@@ -495,6 +495,7 @@ not re-run): the **same trades** indexed by my receive time (`local_trades`).
 | trades | local receive | **+0.322 ± 0.014** | **78/78** | +2 ms |
 | mid quotes | local receive | −0.068 ± 0.014 | 24/78 | +2 ms |
 
+- *[The latency argument in this bullet is wrong; see E2.]*
 - **The perp-first lead in trades does not depend on the clock.** On a single clock (my
   box), the engine-clock offset I flagged as R4's main limit cannot act. The receive
   latency of the two trade streams differs by ~0.4 ms at the median (spot 3.2 ms,
@@ -507,6 +508,7 @@ not re-run): the **same trades** indexed by my receive time (`local_trades`).
   so its receive latency is largest in busy hours (local-quote A −0.102 busy vs −0.024
   clean); or quote updates and trades genuinely move in a different order (e.g. spot
   quotes repricing before aggressive orders arrive).
+- *[Restated again in E2.]*
 - **Restated claim:** *returns of perp trades lead returns of spot trades by ~2 ms, on
   Binance's trade timestamps and on my own receive clock; for mid quotes on my receive
   clock the order is reversed, for reasons I cannot yet separate.*
@@ -539,3 +541,51 @@ not re-run): the **same trades** indexed by my receive time (`local_trades`).
   failing flush keeps rows in memory without bound, a failed final flush still logs
   `stop`, and a background task that dies is only noticed at shutdown. Listed under
   "what I'd change".
+
+## E2 — Second review round (7 Dec): what the receive path does to R4's curve
+
+Three further points on E1, all accepted.
+
+**1. E1's latency argument did not hold.** The ~0.4 ms came from stream-level medians of
+ts_local − E (event time, `build_grid.dq_stats`), while R4 uses trade time T, and a
+difference of two medians says nothing about the trades that drive a correlation peak.
+Post-hoc check, pre-holdout only (`btcalpha/latency_t.py`, `results/latency_t*.csv`):
+
+| measure | spot | perp | spot − perp |
+|---|---|---|---|
+| ts_local − T, price-change trades, median | 4.2 ms | 5.0 ms | |
+| per trade, matched pairs (nearest perp price change within ±10 ms on T), per-hour median of d_spot − d_perp | | | −2.7 ms (78/78 hours < 0) |
+| **return-weighted delay** (cross-correlation of the same trades' 1 ms returns, ts_local vs T; median lag of the positive mass), per-hour median | 6 ms | 6 ms | **+1 ms** (mean +1.8; 46/78 hours > 0, 11 < 0) |
+| same, pooled over hours | 4 ms | 5 ms | −1 ms |
+
+- Counted per trade, perp trades reach my box *later* than the spot trades they pair
+  with. Weighted by returns, which is what R4's correlation sees, spot's price moves
+  arrive later in most hours: my receive path shifts the local curve towards "perp first"
+  by about 1 ms in a typical hour, with a wide spread. The two weightings disagree in
+  sign, which is exactly why stream medians could not settle this.
+- The hourly shift correlates with how much larger the local-trade asymmetry is than the
+  exchange-clock one (Spearman 0.41 across 78 hours; local − exchange asymmetry +0.12
+  on average). So part of the stronger local result is my receive path.
+- **Consequence:** the local-clock replication is not a clean, independent confirmation.
+  It agrees in direction, and its biases (network and collector) are of a different kind
+  from the exchange clock's (engine clock offset), which adds some evidence. But the
+  size of the lead can be read only on T, where the engine-offset caveat from R4 stands.
+
+**2. Peaks and cumulative asymmetry were conflated.** For mid quotes on the local clock,
+the pooled peak is still at +2 ms (median hourly peak +1 ms); what is negative is the
+cumulative asymmetry over ±50 ms (−0.068). "The order is reversed" read as if the peak
+moved to negative lags. Local trades: pooled peak +2 ms, median hourly peak +3 ms.
+Volatility: on the exchange clock the asymmetry shows no clear volatility dependence
+(terciles +0.18, +0.23, +0.21); local quotes do depend on it (−0.03, −0.04, −0.14) and
+local trades are lower in the high-volatility tercile (+0.34, +0.35, +0.27).
+
+**3. "Same trades" was not enforced at the window level.** R4 cuts each hour on each
+clock separately, so a trade can fall in different hours on T and on ts_local. Measured:
+0 of 6.9 M spot trades and 62 of 13.3 M perp trades (5 × 10⁻⁶). Negligible here; a next
+version should fix the trade ids first and build both grids from them.
+
+**Restated claim:** *the cross-correlation of perp and spot trade returns peaks at
++2 ms, in the perp-leading direction, on both timestamp conventions (Binance trade time
+and my receive time); on my receive clock part of the asymmetry comes from my receive
+path. For mid quotes on my receive clock the peak is also at small positive lags, but
+the cumulative asymmetry over ±50 ms is negative.*

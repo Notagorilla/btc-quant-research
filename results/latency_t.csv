@@ -1,0 +1,19 @@
+what,n,mean,p10,p50,p90
+"d = ts_local - T, spot, all trades",6902051.0,9.987682794867787,2.097,3.848,11.56
+"d = ts_local - T, spot, price-change trades",4656438.0,10.280272505077916,2.246,4.164,12.711
+"d = ts_local - T, perp, all trades",13278188.0,22.57080967741984,2.728,5.148,61.63830000000075
+"d = ts_local - T, perp, price-change trades",12697768.0,19.497217297244685,2.71,4.997,37.839
+"shift = d_spot - d_perp, all pairs",3609126.0,-12.469530145525537,-41.111999999999995,-2.303,3.8939999999999997
+"shift = d_spot - d_perp, perp-first pairs, 0 < lag_T <= 5 ms",1336013.0,-18.316764894503272,-57.342,-6.545999999999999,-0.04400000000000048
+"shift = d_spot - d_perp, pairs, clean hours",542633.0,-22.37594679645359,-118.15279999999998,-3.1469999999999985,5.641
+"shift = d_spot - d_perp, pairs, busy hours",3066493.0,-10.716534594404749,-34.682799999999986,-2.2039999999999997,3.615
+"shift, per-hour medians",78.0,-2.95275641025641,-4.5637,-2.66875,-1.7495499999999997
+"return-weighted delay, spot, per hour",78.0,7.897435897435898,5.0,6.0,13.0
+"return-weighted delay, spot, pooled",,,,4.0,
+"return-weighted delay, perp, per hour",78.0,6.089743589743589,5.0,6.0,8.0
+"return-weighted delay, perp, pooled",,,,5.0,
+"return-weighted shift = delay_spot - delay_perp, all hours",78.0,1.8076923076923077,-1.0,1.0,6.299999999999997
+"return-weighted shift = delay_spot - delay_perp, clean hours",34.0,2.323529411764706,0.0,1.0,5.699999999999999
+"return-weighted shift = delay_spot - delay_perp, busy hours",44.0,1.4090909090909092,-1.0,0.5,6.700000000000003
+spot trades in a different hour on T and ts_local,0.0,0.0,,,
+perp trades in a different hour on T and ts_local,62.0,4.669311806701336e-06,,,
