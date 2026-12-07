@@ -4,14 +4,21 @@
 
 ## Where I used it
 
-- **Before 5 Dec (collector, grid, baseline, R1):** **TODO — fill in before submitting:**
-  how the collector, `build_grid.py`, the features and the R1 entry were produced, and
-  which parts were mine.
+- **Before 5 Dec (collector, grid, baseline, R1): extensively.** Claude Code proposed and
+  wrote most of the collector (`collector/`), `build_grid.py`, the feature set and the
+  first draft of R1, and most of the design choices in D2–D7 and M1–M4 came from it.
+  Hosting in Tokyo next to Binance's matching engines (D1) was my choice. Cutting the
+  depth book (D4) was forced by the time available. I agreed to the R1 hypothesis and
+  its falsification rule before they were committed. Since then I have gone through this
+  code module by module so that I can explain each choice.
 - **5–7 Dec, extensively.**
   - *Learning:* plain-language explanations of order books, OFI, queue imbalance, and the
     5 s vs 30 s targets.
   - *Code:* the alternative validation schemes (`cv.py`), R2 (`zeros.py`), R3
-    (`schemes.py`), R4 (`leadlag_ms.py`), `make_sample.py` and the tests for each.
+    (`schemes.py`), R4 (`leadlag_ms.py`, `latency_t.py`), `feature_check.py`,
+    `make_sample.py` and the tests for each.
+  - *Feature rationale:* I asked for a deeper justification of the features than M2
+    gave. That produced the literature review and data check in DECISIONS M5.
   - *Write-ups:* drafts of the DECISIONS entries, the notebook narrative and this README.
 - **Second opinion (7 Dec).** I also had ChatGPT read the GitHub repository and
   critique it. Its comments led to the R4 follow-up checks (`local_trades`,

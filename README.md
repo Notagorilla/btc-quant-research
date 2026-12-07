@@ -154,7 +154,11 @@ systemd, chrony. All data is my own capture. No historical archive data was used
 - **Features** (`btcalpha/features.py`, DECISIONS M2): spread, queue imbalance, size-weighted mid
   deviation, past returns, 30 s realised vol, OFI and signed trade flow over 1 s and 5 s,
   and trade count. Perp block: perp returns, spot–perp basis deviation from its 5-minute
-  mean, perp queue imbalance, OFI and flow.
+  mean, perp queue imbalance, OFI and flow. Why each, with references and a check
+  against the data: DECISIONS M5. The key fact is that BTCUSDT's spread is one tick
+  99.5 % of the time, so the mid moves only when a best queue empties. That makes
+  queue imbalance the natural main predictor (Cont & de Larrard 2013), and it is the
+  strongest feature here.
 - **Model:** ridge with α = 10, fixed before seeing results (insensitive across
   0.1–10³, `alpha_check.csv`), and **no intercept**, so the forecast is "no move" at
   average conditions.
@@ -187,7 +191,7 @@ meaningful; the point is that the code runs.
 ```bash
 cp -r sample /tmp/raven_sample           # outputs go to <root>/derived and <root>/results
 export RAVEN_ROOT=/tmp/raven_sample RAVEN_START="2026-12-01 23:00:00" RAVEN_CUTOFF="2026-12-02 00:00:00"
-for m in build_grid dq run_cv zeros schemes leadlag leadlag_ms latency_t; do python -m btcalpha.$m; done
+for m in build_grid dq run_cv zeros schemes leadlag leadlag_ms latency_t feature_check; do python -m btcalpha.$m; done
 ```
 
 **On the full capture** (same commands without the environment variables). Run as
@@ -214,6 +218,7 @@ btcalpha/         research package (importable; every result is produced here)
   zeros.py          R2      schemes.py   R3      leadlag.py   R1 xcorr + D8
   leadlag_ms.py     R4      holdout.py   H1      dq.py        data-quality report
   latency_t.py      receive delay of trades vs trade time (R4 follow-up)
+  feature_check.py  feature ICs, coefficients and spread in ticks (M5)
   make_sample.py    cuts the sample
 tests/            information boundary, validation splits, lead-lag helpers
 results/          every table and figure cited here
@@ -239,10 +244,15 @@ AI_USAGE.md       how AI tools were used
 3. **Test, with a pre-registered split, whether perp features help in calm regimes and
    break in volatile ones.** This is the R3 post-hoc observation. It needs many more days
    and more than one volatile episode on each side of the split.
-4. **Capture for weeks, not days.** Both the CV and the holdout here are dominated by a
+4. **Better inputs for the same mechanisms** (DECISIONS M5): rank- or clip-transformed
+   features (rank IC is often several times the Pearson IC), volatility used to scale
+   queue imbalance and OFI instead of entering on its own, and Stoikov's nonlinear
+   micro-price estimated from book transitions instead of the linear size-weighted mid,
+   which here equals spread/2 × QI.
+5. **Capture for weeks, not days.** Both the CV and the holdout here are dominated by a
    single volatile day, so stability claims rest on very few regimes.
-5. **Add the depth book** (cut in D4) for multi-level OFI and book shape (ideas 02, 10).
-6. **Value the forecast as a maker** (idea 13): a quote-skew rule with queue position
+6. **Add the depth book** (cut in D4) for multi-level OFI and book shape (ideas 02, 10).
+7. **Value the forecast as a maker** (idea 13): a quote-skew rule with queue position
    and adverse selection, instead of a mid-to-mid taker P&L.
 
 ## What I'd change about what I did
@@ -280,4 +290,5 @@ AI_USAGE.md       how AI tools were used
 - AI tools were used throughout; see `AI_USAGE.md`.
 - Main references: Cont, Kukanov & Stoikov (2014); Stoikov (2018); Hasbrouck (1995);
   Alexander et al. (2020); Hoffmann, Rosenbaum & Yoshida (2013); López de Prado (2018),
-  ch. 7; Gould & Bonart (2016).
+  ch. 7; Gould & Bonart (2016); Cont & de Larrard (2013); Bouchaud, Bonart, Donier &
+  Gould (2018). Full list with the feature rationale in DECISIONS M5.

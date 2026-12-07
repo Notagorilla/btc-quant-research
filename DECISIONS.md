@@ -555,3 +555,62 @@ Models A and B are frozen since H1, so these are quantified and documented, not 
 - **Collector failure paths.** A persistently failing flush keeps rows in memory without
   bound, a failed final flush still logs `stop`, and a background task that dies is only
   noticed at shutdown.
+
+---
+
+## M5 — Why these features (written 7 Dec; the feature set is unchanged since M2)
+
+M2 listed the features. This entry gives the mechanism behind each, the literature it
+rests on, and what the pre-holdout data says (`btcalpha/feature_check.py`,
+`results/feature_check*.csv`; univariate IC and standardised ridge coefficients fitted on
+all pre-holdout rows, descriptive only).
+
+**The fact that organises everything: the spread is one tick.** BTCUSDT's spread is
+exactly one tick 99.5 % of the time on spot (0.01 USDT) and 99.1 % on the perp (0.1 USDT).
+In that regime there is no room inside the spread, so the mid moves only when one of
+the two best queues is depleted or cancelled away. So
+the question "where does the mid go next?" becomes "which queue empties first?".
+This is the large-tick setting of Cont & de Larrard (2013) and Bouchaud et al. (2018),
+even though BTC's tick is tiny relative to its price.
+
+| block | feature | mechanism | reference | pre-holdout evidence (5 s) |
+|---|---|---|---|---|
+| book | `s_qi` queue imbalance (bq − aq)/(bq + aq) | a thinner ask queue is depleted first, so the next mid move is up | Cont & de Larrard (2013); Gould & Bonart (2016) | strongest feature: rank IC 0.25, largest coefficient in A at both horizons |
+| book | `s_micro_dev_bps` size-weighted mid − mid | first-order micro-price: the expected next mid | Stoikov (2018) | identical to spread/2 × QI (corr 1.000). With a one-tick spread it adds nothing to QI beyond outliers when the spread widens (Pearson IC 0.01, rank IC 0.24 ≈ QI). Stoikov's micro-price is a *nonlinear* function of imbalance and spread estimated from transitions; the linear version cannot capture that |
+| book | `s_spread_bps` | wide spreads mark uncertainty and adverse selection | Glosten & Milgrom (1985) | sign-symmetric, so no linear effect on direction expected: IC ≈ 0 |
+| flow | `s_ofi_1s`, `s_ofi_5s` order-flow imbalance | price changes are linear in OFI over the same interval; OFI is persistent, so its past predicts the next interval | Cont, Kukanov & Stoikov (2014); Xu, Gould & Howison (2019); Kolm, Turiel & Westray (2023) | OFI 1 s rank IC 0.15; the 5 s window adds little once 1 s is in (negative partial coefficient, collinear) |
+| flow | `s_flow_1s`, `s_flow_5s` signed trade volume | trades carry information (price impact) and their signs are long-memory because large orders are split | Kyle (1985); Hasbrouck (1991); Lillo & Farmer (2004); Bouchaud, Farmer & Lillo (2009) | rank IC 0.09 (1 s), weaker than OFI, as CKS (2014) find for trades vs all book events |
+| state | `s_ret_1s/5s/30s` past mid returns | mid returns have no bid-ask bounce, so short-term continuation from order-flow persistence, or reversal after liquidity shocks; sign is empirical | Hasbrouck (1991); Bouchaud et al. (2004) | rank IC 0.11 at 1 s: continuation, consistent with persistent flow |
+| state | `s_rv_30s`, `s_ntr_5s` realised vol, trade count | activity and volatility set the *scale* of the next move, not its sign (trading-time view) | Ané & Geman (2000) | IC ≈ 0 for direction, as expected |
+| perp | `p_ret_1s/5s`, `p_qi`, `p_ofi_1s`, `p_flow_1s` | if price discovery happens on the perp, its recent moves and book pressure precede spot's | Hasbrouck (1995); Alexander et al. (2020) | individually predictive (`p_qi` rank IC 0.20), but correlated 0.6–0.8 with their spot counterparts at 1 s, which is why B adds nothing (R1) |
+| perp | `p_basis_dev_bps` basis minus its 5-min mean | spot and perp are cointegrated; a deviation from the usual basis should close | Engle & Granger (1987) | rank IC 0.14 at 5 s, but the coefficient in B is ≈ 0 once perp returns are in |
+
+**What this check teaches, beyond the table.**
+- *Most of model A is queue imbalance, which is what the one-tick spread predicts.* A
+  minimal model of QI plus 1 s OFI would carry most of the signal.
+- *Heavy tails.* For many features the rank IC is several times the Pearson IC (micro-
+  price deviation 0.24 vs 0.01; past 5 s return 0.08 vs 0.00). Linear ridge on raw values
+  lets rare wide-spread or burst seconds dominate. Rank- or clip-transformed inputs would
+  likely help. Not tested, since the models are frozen.
+- *Sign-symmetric features in a linear model can act as a disguised intercept.* Spread,
+  realised vol and trade count should have no linear effect on direction, and their
+  univariate ICs are ≈ 0. Yet at 30 s their ridge coefficients are sizeable (+0.23 for
+  realised vol, −0.28 for trade count). With no intercept, they can absorb regime drift.
+  Their proper role is to scale other features (for example QI × 1/vol), not to enter on
+  their own.
+- *Coefficients are not individually interpretable.* Past returns, OFI and perp returns
+  at 1 s are correlated 0.66–0.79, so partial signs flip (OFI 5 s, flow 5 s). The
+  univariate ICs are the cleaner description of what each feature knows.
+
+**References (in addition to README).** Ané & Geman (2000), *J. Finance* 55(5);
+Bouchaud, Bonart, Donier & Gould (2018), *Trades, Quotes and Prices*, CUP; Bouchaud,
+Farmer & Lillo (2009), in *Handbook of Financial Markets: Dynamics and Evolution*;
+Bouchaud, Gefen, Potters & Wyart (2004), *Quantitative Finance* 4(2); Cont & de Larrard
+(2013), *SIAM J. Financial Mathematics* 4(1); Cont, Kukanov & Stoikov (2014), *J.
+Financial Econometrics* 12(1); Engle & Granger (1987), *Econometrica* 55(2); Glosten &
+Milgrom (1985), *J. Financial Economics* 14(1); Gould & Bonart (2016), *Market
+Microstructure and Liquidity* 2(2); Hasbrouck (1991), *J. Finance* 46(1); Hasbrouck
+(1995), *J. Finance* 50(4); Kolm, Turiel & Westray (2023), *Mathematical Finance* 33(4);
+Kyle (1985), *Econometrica* 53(6); Lillo & Farmer (2004), *Studies in Nonlinear Dynamics
+& Econometrics* 8(3); Stoikov (2018), *Quantitative Finance* 18(12); Xu, Gould & Howison
+(2019), *Multi-level order-flow imbalance in a limit order book*, arXiv:1907.06230.
