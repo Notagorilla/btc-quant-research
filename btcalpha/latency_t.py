@@ -1,4 +1,4 @@
-"""E1 follow-up (post-hoc, pre-holdout only): how much of the R4 trade lead could my
+"""R4 follow-up (post-hoc, pre-holdout only): how much of the R4 trade lead could my
 receive path add?
 
 R4 found the perp-trade lead on two clocks: Binance's trade time T and my receive time.

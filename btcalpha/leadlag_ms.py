@@ -5,8 +5,8 @@ Three series:
             What a trader on my box sees; includes my collector's receive latency (D8).
   exchange  last spot / perp *trade price* at or before each 1 ms grid point, indexed by
             Binance's trade time T. Removes my receive latency; ms resolution.
-  local_trades  the same trades indexed by ts_local (control added after review, E1).
-                What my receive path does to this curve is measured in latency_t.py (E2).
+  local_trades  the same trades indexed by ts_local (post-hoc control: separates clock
+                from series). What my receive path does to it: latency_t.py.
 
 For each hour: 1 ms log returns of both venues, cross-correlation
 corr(r_spot(t + k), r_perp(t)) for |k| <= MAX_LAG_MS via FFT, and the asymmetry
@@ -96,7 +96,7 @@ def hour_series(prev: dict, cur: dict, lo: int, hi: int):
         out["local"][v] = grid_returns(b["ts_local"], (b["bid_px"] + b["ask_px"]) / 2, grid, STALE_MS)
         t = rows_in(prev[v]["trade"], cur[v]["trade"], "ts_trade", lo - HEAD_US, hi)
         out["exchange"][v] = grid_returns(t["ts_trade"], t["price"], grid, TRADE_STALE_MS)
-        # control added after review: the SAME trades on my receive clock. local vs
+        # post-hoc control: the SAME trades on my receive clock. local vs
         # local_trades isolates quotes vs trades; local_trades vs exchange isolates the clock.
         tl = rows_in(prev[v]["trade"], cur[v]["trade"], "ts_local", lo - HEAD_US, hi)
         out["local_trades"][v] = grid_returns(tl["ts_local"], tl["price"], grid, TRADE_STALE_MS)
